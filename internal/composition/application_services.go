@@ -89,6 +89,8 @@ type Services struct {
 	itemCatalogMutation *itemapp.CatalogMutationService
 	// itemAISettings 是商品级 AI 配置应用服务。
 	itemAISettings *itemapp.ItemAISettingsService
+	// buyerAISettings 是买家级 AI 配置应用服务。
+	buyerAISettings *chatapp.BuyerAISettingsService
 	// accountLogin 是账号登录应用服务。
 	accountLogin *accountLoginService
 	// authentication 是用户会话、密码校验和登录凭据应用服务。
@@ -349,6 +351,7 @@ type TransportPorts struct {
 	ItemCatalog                 *itemapp.CatalogService
 	ItemCatalogMutation         *itemapp.CatalogMutationService
 	ItemAISettings              *itemapp.ItemAISettingsService
+	BuyerAISettings             *chatapp.BuyerAISettingsService
 	AccountLogin                AccountLogin
 	QRLogin                     adapter.QRLoginService
 	PlatformCredentials         *accountapp.PlatformCredentialService
@@ -398,7 +401,7 @@ func (services *Services) TransportPorts() TransportPorts {
 		ItemBatchPreview: services.itemBatchPreview, ItemBatchManagement: services.itemBatchManagement,
 		ItemCategoryRecommendation: services.itemCategoryRecommendation, ItemBatchPreviewPersistence: services.itemBatchPreviewPersistence,
 		ItemBatchLocalPublish: services.itemBatchLocalPublish, ItemSync: services.itemSync, ItemCatalog: services.itemCatalog,
-		ItemCatalogMutation: services.itemCatalogMutation, ItemAISettings: services.itemAISettings, AccountLogin: services.accountLogin, QRLogin: services.qrLogin,
+		ItemCatalogMutation: services.itemCatalogMutation, ItemAISettings: services.itemAISettings, BuyerAISettings: services.buyerAISettings, AccountLogin: services.accountLogin, QRLogin: services.qrLogin,
 		PlatformCredentials: services.platformCredentials, Authentication: services.authentication, LoginAudit: services.loginAudit,
 		PasswordLogin: services.passwordLogin, AccountDelete: services.accountDelete, AccountProfile: services.accountProfile,
 		AccountLongLogin: services.accountLongLogin, CredentialVerification: services.credentialVerification, AccountSettings: services.accountSettings, AccountRuntime: services.accountRuntime,
@@ -452,19 +455,10 @@ func New(dependencies Dependencies) (*Services, error) {
 	if loginServicesErr != nil {
 		return nil, loginServicesErr
 	}
-	// settingsRuntime 将运行时启停绑定到协调器 Context，避免把请求 Context 错误当成账号实例生命周期。
-	settingsRuntime := accountapp.SettingsRuntime(settingsRuntimeTransport{manager: dependencies.Manager, lifecycleContext: dependencies.LifecycleContext})
-	// accountSettings、accountSettingsErr 保存账号设置应用服务及其装配错误。
-	accountSettings, accountSettingsErr := accountapp.NewSettingsService(dependencies.AccountDependencies.NewAccountSettingsRepository(), settingsRuntime)
+	// accountSettings、accountSummaries、accountSettingsErr 分别是账号设置、账号摘要应用服务及其组合期错误。
+	accountSettings, accountSummaries, accountSettingsErr := buildAccountSettingsServices(dependencies)
 	if accountSettingsErr != nil {
-		return nil, fmt.Errorf("构造账号设置服务失败: %w", accountSettingsErr)
-	}
-	// accountSummaryRepository 保存普通用户与管理员共用的摘要查询适配器。
-	accountSummaryRepository := dependencies.AccountDependencies.NewAccountSummaryRepository()
-	// accountSummaries、accountSummariesErr 保存账号摘要应用服务及其装配错误。
-	accountSummaries, accountSummariesErr := accountapp.NewSummaryService(accountSummaryRepository, accountSummaryRepository)
-	if accountSummariesErr != nil {
-		return nil, fmt.Errorf("构造账号摘要服务失败: %w", accountSummariesErr)
+		return nil, accountSettingsErr
 	}
 	// credentialWake 负责将凭证恢复后的任务唤醒写入收口到适配器。
 	// automationDependencies 提供自动化、默认回复和关键词用例的显式适配器工厂。
@@ -521,6 +515,11 @@ func New(dependencies Dependencies) (*Services, error) {
 	if catalogErr != nil {
 		return nil, catalogErr
 	}
+	// buyerAISettings、buyerAISettingsErr 分别是买家级 AI 配置应用服务及其组合期错误。
+	buyerAISettings, buyerAISettingsErr := buildBuyerAISettings(dependencies)
+	if buyerAISettingsErr != nil {
+		return nil, buyerAISettingsErr
+	}
 	// services 是完成构造后只读注入 Server 的应用服务集合。
 	services := &Services{
 		library:                     libraryService,
@@ -548,6 +547,7 @@ func New(dependencies Dependencies) (*Services, error) {
 		itemCatalog:            catalogServices.catalog,
 		itemCatalogMutation:    catalogServices.mutation,
 		itemAISettings:         catalogServices.aiSettings,
+		buyerAISettings:        buyerAISettings,
 		accountLogin:           &accountLoginService{cookieWriterFactory: cookieWriterFactory, cookieUpdaterFactory: cookieUpdaterFactory, sessionPort: accountRepository, createApplication: accountLoginCreate, qrApplication: accountQRLogin, qrSessions: qrSessionRegistry},
 		loginAudit:             loginAudit,
 		passwordLogin:          accountapp.NewPasswordLoginService(),

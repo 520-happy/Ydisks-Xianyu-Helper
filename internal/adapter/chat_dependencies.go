@@ -28,3 +28,11 @@ func (d *ChatDependencies) NewChatSendingApplication(service *chat.Service, mana
 	}
 	return NewChatSendingApplication(service, d.store, manager, client)
 }
+
+// NewBuyerAISettingsRepository 从聊天专用依赖创建买家级 AI 配置仓储适配器。
+func (d *ChatDependencies) NewBuyerAISettingsRepository() *BuyerAISettingsRepository {
+	if d == nil {
+		return &BuyerAISettingsRepository{}
+	}
+	return &BuyerAISettingsRepository{store: d.store}
+}

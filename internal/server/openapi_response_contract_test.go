@@ -39,6 +39,7 @@ func TestOpenAPISuccessContractCoverage(t *testing.T) {
 		{name: "chat-manual-takeover", run: TestChatManualTakeoverBearerScopeUsesNarrowSettingsOnly},
 		{name: "item-platform-unpublish", run: TestItemPlatformUnpublishHandlerContract},
 		{name: "item-stock", run: TestItemStockHandlerContract},
+		{name: "buyer-ai-settings", run: TestBuyerAISettingsHandlersContract},
 		{name: "versioned-account", run: TestVersionedAccountRoutesPreserveLegacyContracts},
 		{name: "versioned-account-credentials", run: TestVersionedAccountCredentialRoutesPreserveLegacyContracts},
 		{name: "versioned-account-settings", run: TestVersionedAccountSettingsRoutesPreserveLegacyContracts},

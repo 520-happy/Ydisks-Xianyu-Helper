@@ -470,6 +470,76 @@ func TestAIReplyItemOverride(t *testing.T) {
 	}
 }
 
+// TestAIReplyBuyerOverride 验证买家级覆盖优先于商品级与账号级：账号关闭时买家强制启用仍回复，
+// 账号开启时买家强制停用不回复，商品停用时买家强制启用仍回复。
+func TestAIReplyBuyerOverride(t *testing.T) {
+	// store、cleanup 是买家级覆盖测试使用的隔离数据库。
+	store, cleanup := newAIStore(t)
+	defer cleanup()
+	// ctx 是买家级覆盖测试共用的请求与数据库上下文。
+	ctx := context.Background()
+	// server 返回普通客服消息的固定模型响应。
+	server := mockOpenAIServer(t, 0, "您好，付款后 24 小时内发货。")
+	if // err 是保存测试商品时的数据库错误。
+	_, err := store.DB.ExecContext(ctx, `INSERT INTO item_info
+		(cookie_id,item_id,item_title,item_price,item_description) VALUES ('cid','item-buyer','商品','100','描述')`); err != nil {
+		t.Fatal(err)
+	}
+	if // err 是保存关闭状态账号 AI 配置时的数据库错误。
+	_, err := store.DB.ExecContext(ctx, `INSERT INTO ai_reply_settings
+		(cookie_id,ai_enabled,max_discount_percent,max_discount_amount,max_bargain_rounds,custom_prompts,ai_mode)
+		VALUES ('cid',0,10,20,3,'当天发货','full_service')`); err != nil {
+		t.Fatal(err)
+	}
+	if // err 是保存测试 API Key 时的错误。
+	err := store.Settings.Set(ctx, "ai_api_key", "sk-test"); err != nil {
+		t.Fatal(err)
+	}
+	if // err 是保存测试模型地址时的错误。
+	err := store.Settings.Set(ctx, "ai_api_url", server.URL); err != nil {
+		t.Fatal(err)
+	}
+	if // err 是保存买家强制启用配置时的错误。
+	err := store.BuyerAISettings.Upsert(ctx, db.BuyerAISettingsRow{CookieID: "cid", BuyerID: "buyer1", Override: db.BuyerAIOverrideEnabled}); err != nil {
+		t.Fatal(err)
+	}
+	// enabledResult 是账号关闭但买家强制启用后的全场景客服回复。
+	enabledResult, enabledErr := NewAIReplier("cid", store, nil).Reply(ctx, chatMsg("什么时候发货", "item-buyer", "chat-buyer"))
+	if enabledErr != nil || enabledResult == nil || enabledResult.Text == "" {
+		t.Fatalf("买家强制启用应越过账号关闭状态: result=%+v err=%v", enabledResult, enabledErr)
+	}
+	if // err 是把账号 AI 配置改为开启状态时的数据库错误。
+	_, err := store.DB.ExecContext(ctx, `UPDATE ai_reply_settings SET ai_enabled=1 WHERE cookie_id='cid'`); err != nil {
+		t.Fatal(err)
+	}
+	if // err 是切换买家强制停用配置时的错误。
+	err := store.BuyerAISettings.Upsert(ctx, db.BuyerAISettingsRow{CookieID: "cid", BuyerID: "buyer1", Override: db.BuyerAIOverrideDisabled}); err != nil {
+		t.Fatal(err)
+	}
+	// disabledResult 是账号开启但买家强制禁用后的降级结果。
+	disabledResult, disabledErr := NewAIReplier("cid", store, nil).Reply(ctx, chatMsg("能便宜点吗", "item-buyer", "chat-buyer-disabled"))
+	if disabledErr != nil || disabledResult != nil {
+		t.Fatalf("买家强制禁用应跳过 AI: result=%+v err=%v", disabledResult, disabledErr)
+	}
+	if // err 是保存商品强制停用配置时的错误。
+	err := store.ItemAISettings.Upsert(ctx, db.ItemAISettingsRow{CookieID: "cid", ItemID: "item-buyer", Override: db.ItemAIOverrideDisabled}); err != nil {
+		t.Fatal(err)
+	}
+	if // err 是把账号 AI 配置改回关闭状态时的数据库错误。
+	_, err := store.DB.ExecContext(ctx, `UPDATE ai_reply_settings SET ai_enabled=0 WHERE cookie_id='cid'`); err != nil {
+		t.Fatal(err)
+	}
+	if // err 是切换买家强制启用配置时的错误。
+	err := store.BuyerAISettings.Upsert(ctx, db.BuyerAISettingsRow{CookieID: "cid", BuyerID: "buyer1", Override: db.BuyerAIOverrideEnabled}); err != nil {
+		t.Fatal(err)
+	}
+	// buyerOverItemResult 是商品停用、账号关闭但买家强制启用后的全场景客服回复。
+	buyerOverItemResult, buyerOverItemErr := NewAIReplier("cid", store, nil).Reply(ctx, chatMsg("什么时候发货", "item-buyer", "chat-buyer-over-item"))
+	if buyerOverItemErr != nil || buyerOverItemResult == nil || buyerOverItemResult.Text == "" {
+		t.Fatalf("买家强制启用应越过商品停用与账号关闭状态: result=%+v err=%v", buyerOverItemResult, buyerOverItemErr)
+	}
+}
+
 // TestGlobalAIConfig 默认值兜底 + 显式设置覆盖。
 func TestGlobalAIConfig(t *testing.T) {
 	// s、cleanup 用于本次流程后续判断的s、cleanup

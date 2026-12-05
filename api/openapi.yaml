@@ -2426,6 +2426,66 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  "/api/v1/buyers/{cookie_id}":
+    get:
+      operationId: getApiV1BuyersBycookie_id
+      summary: 读取账号下买家列表及其 AI 客服配置
+      parameters:
+        - {name: cookie_id, in: path, required: true, schema: {type: string}}
+      security: [{cookieAuth: []}, {bearerAuth: []}]
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BuyerAIListResponse'}
+        '400': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
+        '401': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
+        '403': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
+        '404': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
+        '500': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
+  "/api/v1/buyers/{cookie_id}/{buyer_id}/ai-settings":
+    get:
+      operationId: getApiV1BuyersBycookie_idBybuyer_idAiSettings
+      summary: 读取买家级 AI 客服配置
+      parameters:
+        - {name: cookie_id, in: path, required: true, schema: {type: string}}
+        - {name: buyer_id, in: path, required: true, schema: {type: string}}
+      security: [{cookieAuth: []}, {bearerAuth: []}]
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BuyerAISettingsResponse'}
+        '400': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
+        '401': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
+        '403': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
+        '404': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
+        '500': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
+    put:
+      operationId: putApiV1BuyersBycookie_idBybuyer_idAiSettings
+      summary: 保存买家级 AI 客服配置
+      parameters:
+        - {name: cookie_id, in: path, required: true, schema: {type: string}}
+        - {name: buyer_id, in: path, required: true, schema: {type: string}}
+      security: [{cookieAuth: []}, {bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/BuyerAISettingsUpdateRequest'}
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BuyerAISettingsResponse'}
+        '400': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
+        '401': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
+        '403': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
+        '404': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
+        '500': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
   "/api/v1/cards":
     get:
       operationId: getApiV1Cards
@@ -10470,6 +10530,38 @@ components:
         item_id: {type: string}
         ai_override: {$ref: '#/components/schemas/ItemAIOverride'}
         item_context: {type: string, maxLength: 12000}
+    BuyerAIOverride:
+      type: string
+      enum: [inherit, enabled, disabled]
+    BuyerAISettingsUpdateRequest:
+      type: object
+      required: [ai_override]
+      properties:
+        ai_override: {$ref: '#/components/schemas/BuyerAIOverride'}
+    BuyerAISettingsResponse:
+      type: object
+      required: [cookie_id, buyer_id, ai_override]
+      properties:
+        cookie_id: {type: string}
+        buyer_id: {type: string}
+        ai_override: {$ref: '#/components/schemas/BuyerAIOverride'}
+    BuyerAIListItem:
+      type: object
+      required: [cookie_id, buyer_id, buyer_name, buyer_avatar_url, last_message_at, ai_override]
+      properties:
+        cookie_id: {type: string}
+        buyer_id: {type: string}
+        buyer_name: {type: string}
+        buyer_avatar_url: {type: string}
+        last_message_at: {type: integer, format: int64}
+        ai_override: {$ref: '#/components/schemas/BuyerAIOverride'}
+    BuyerAIListResponse:
+      type: object
+      required: [buyers]
+      properties:
+        buyers:
+          type: array
+          items: {$ref: '#/components/schemas/BuyerAIListItem'}
     ItemListResponse:
       type: object
       required: [id, cookie_id, item_id, item_title, item_description, item_category, item_price, item_detail, item_image, is_multi_spec, multi_quantity_delivery, is_multi_qty_ship, ai_override]

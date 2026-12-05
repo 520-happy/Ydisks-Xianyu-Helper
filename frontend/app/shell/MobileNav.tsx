@@ -4,7 +4,7 @@ import ThemeToggle from '../../shared/ui/ThemeToggle';
 import type { ThemePreference } from '../../shared/browser/themePreference';
 import type { LucideIcon } from 'lucide-react';
 import {
-  Bell, Box, CreditCard, FileStack, GitCommitHorizontal, LayoutDashboard, Library, LogOut,
+  Bell, Bot, Box, CreditCard, FileStack, GitCommitHorizontal, LayoutDashboard, Library, LogOut,
   KeyRound, MessageCircleMore, MoreHorizontal, ScrollText, Settings, ShoppingBag, TrendingUp, Users, X, Zap,
 } from 'lucide-react';
 
@@ -62,6 +62,7 @@ const mobileMoreNavItems: MobileNavItem[] = [
   { id: 'library', label: '本地资源库', icon: Library },
   { id: 'cards', label: '卡密库存', icon: CreditCard },
   { id: 'items', label: '商品列表', icon: Box },
+  { id: 'buyers', label: '买家 AI 设置', icon: Bot },
   { id: 'sales', label: '销售统计', icon: TrendingUp },
   { id: 'delivery-templates', label: '发货模板', icon: FileStack },
   { id: 'rules', label: '自动化规则', icon: Zap },

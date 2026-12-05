@@ -43,6 +43,8 @@ type Store struct {
 	AgentRemoteSessions *AgentRemoteSessions
 	// ItemAISettings 保存商品级 AI 启停覆盖与专属资料。
 	ItemAISettings *ItemAISettings
+	// BuyerAISettings 保存买家级 AI 启停覆盖。
+	BuyerAISettings *BuyerAISettings
 	Notifications  *Notifications
 	Settings       *SystemSettings
 	UserSettings   *UserSettings
@@ -113,6 +115,7 @@ func NewStore(db *sql.DB, dialect Dialect) *Store {
 		AgentReply:          &AgentReply{DB: db, Dialect: dialect, codec: codec},
 		AgentRemoteSessions: &AgentRemoteSessions{DB: db, Dialect: dialect},
 		ItemAISettings:      &ItemAISettings{DB: db, Dialect: dialect},
+		BuyerAISettings:     &BuyerAISettings{DB: db, Dialect: dialect},
 		Notifications:       &Notifications{DB: db, Dialect: dialect, codec: codec},
 		Settings:            &SystemSettings{DB: db, Dialect: dialect, codec: codec},
 		UserSettings:        &UserSettings{DB: db, Dialect: dialect},

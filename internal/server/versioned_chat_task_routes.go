@@ -29,6 +29,10 @@ func (s *Server) mountVersionedChatTaskRoutes(r chi.Router) {
 		r.Put("/api/v1/chat/manual-takeover/{cookie_id}", s.updateChatManualTakeover)
 		r.Put("/api/v1/chat/buyer-notes/{buyer_id}", s.saveChatBuyerNote)
 
+		r.Get("/api/v1/buyers/{cookie_id}", s.listBuyers)
+		r.Get("/api/v1/buyers/{cookie_id}/{buyer_id}/ai-settings", s.getBuyerAISettings)
+		r.Put("/api/v1/buyers/{cookie_id}/{buyer_id}/ai-settings", s.updateBuyerAISettings)
+
 		r.Get("/api/v1/account-tasks/{cid}", s.getAccountTaskSettings)
 		r.Put("/api/v1/account-tasks/{cid}", s.updateAccountTaskSettings)
 		r.Get("/api/v1/account-tasks/{cid}/runs", s.listAccountTaskRuns)

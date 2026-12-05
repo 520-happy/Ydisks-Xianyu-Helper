@@ -108,20 +108,34 @@ func (a *AIReplierImpl) Reply(ctx context.Context, m ChatMessage) (*ReplyResult,
 			return nil, fmt.Errorf("读取商品 AI 配置失败: %w", itemErr)
 		}
 	}
-	if itemSettings.Override == db.ItemAIOverrideDisabled {
+	// buyerSettings 保存当前买家的三态覆盖；没有买家标识时保持继承商品与账号。
+	// 买家级优先于商品级与账号级：停用直接跳过 AI，启用强制进入 AI。
+	buyerSettings := db.BuyerAISettingsRow{CookieID: a.cookieID, BuyerID: m.SenderUserID, Override: db.BuyerAIOverrideInherit}
+	if m.SenderUserID != "" && a.store.BuyerAISettings != nil {
+		// buyerErr 表示买家级配置读取失败；失败时交由上层降级到默认回复。
+		var buyerErr error
+		buyerSettings, buyerErr = a.store.BuyerAISettings.Get(ctx, a.cookieID, m.SenderUserID)
+		if buyerErr != nil {
+			return nil, fmt.Errorf("读取买家 AI 配置失败: %w", buyerErr)
+		}
+	}
+	if buyerSettings.Override == db.BuyerAIOverrideDisabled {
+		return nil, nil
+	}
+	if itemSettings.Override == db.ItemAIOverrideDisabled && buyerSettings.Override != db.BuyerAIOverrideEnabled {
 		return nil, nil
 	}
 	// cfg 和 err 保存账号级客服规则及砍价安全配置。
 	cfg, err := a.store.AIReply.Get(ctx, a.cookieID)
 	if errors.Is(err, db.ErrNotFound) {
-		if itemSettings.Override != db.ItemAIOverrideEnabled {
+		if itemSettings.Override != db.ItemAIOverrideEnabled && buyerSettings.Override != db.BuyerAIOverrideEnabled {
 			return nil, nil
 		}
 		cfg = defaultAIReplySettings(a.cookieID)
 	} else if err != nil {
 		return nil, fmt.Errorf("读取账号 AI 配置失败: %w", err)
 	}
-	if cfg == nil || (!cfg.AIEnabled && itemSettings.Override != db.ItemAIOverrideEnabled) {
+	if cfg == nil || (!cfg.AIEnabled && itemSettings.Override != db.ItemAIOverrideEnabled && buyerSettings.Override != db.BuyerAIOverrideEnabled) {
 		return nil, nil
 	}
 	// aiMode 保存账号级 AI 工作模式；历史配置默认保持仅砍价行为。

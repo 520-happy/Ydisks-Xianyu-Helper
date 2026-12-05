@@ -1,5 +1,7 @@
 import {
 AccountDetail,
+BuyerAIListItem,
+BuyerAISettings,
 ChatBuyerNote,
 ChatItem,
 ChatItemPage,
@@ -177,6 +179,44 @@ export const saveChatBuyerNote = async (accountId: string, buyerId: string, cont
     signal,
   }), options);
   return { account_id: response.account_id, buyer_id: response.buyer_id, content: response.content, updated_at: response.updated_at };
+};
+
+/** 读取当前账号下全部买家及其 AI 客服覆盖状态，按最近消息倒序排列。 */
+export const getBuyers = async (cookieId: string, options?: RequestControlOptions): Promise<BuyerAIListItem[]> => {
+  // response 是生成契约约束的买家列表传输对象。
+  const response = await runContractRequest(/* signal 是本次买家列表读取的超时与取消控制信号。 */ signal => contractClient.GET('/api/v1/buyers/{cookie_id}', {
+    params: { path: { cookie_id: cookieId } },
+    signal,
+  }), options);
+  return response.buyers.map(/* buyer 是当前待转换的买家列表行 DTO。 */ buyer => ({
+    cookie_id: buyer.cookie_id,
+    buyer_id: buyer.buyer_id,
+    buyer_name: buyer.buyer_name,
+    buyer_avatar_url: buyer.buyer_avatar_url,
+    last_message_at: buyer.last_message_at,
+    ai_override: buyer.ai_override,
+  }));
+};
+
+/** 读取当前账号下单个买家的 AI 客服配置；无独立记录时返回继承账号配置。 */
+export const getBuyerAISettings = async (cookieId: string, buyerId: string, options?: RequestControlOptions): Promise<BuyerAISettings> => {
+  // response 是生成契约约束的买家级 AI 配置传输对象。
+  const response = await runContractRequest(/* signal 是本次买家 AI 配置读取的超时与取消控制信号。 */ signal => contractClient.GET('/api/v1/buyers/{cookie_id}/{buyer_id}/ai-settings', {
+    params: { path: { cookie_id: cookieId, buyer_id: buyerId } },
+    signal,
+  }), options);
+  return { cookie_id: response.cookie_id, buyer_id: response.buyer_id, ai_override: response.ai_override };
+};
+
+/** 保存当前账号下单个买家的 AI 客服覆盖状态；继承时删除独立记录。 */
+export const updateBuyerAISettings = async (cookieId: string, buyerId: string, settings: BuyerAISettings, options?: RequestControlOptions): Promise<BuyerAISettings> => {
+  // response 是服务端保存后返回的规范化买家级 AI 配置。
+  const response = await runContractRequest(/* signal 是本次买家 AI 配置保存的超时与取消控制信号。 */ signal => contractClient.PUT('/api/v1/buyers/{cookie_id}/{buyer_id}/ai-settings', {
+    params: { path: { cookie_id: cookieId, buyer_id: buyerId } },
+    body: { ai_override: settings.ai_override },
+    signal,
+  }), options);
+  return { cookie_id: response.cookie_id, buyer_id: response.buyer_id, ai_override: response.ai_override };
 };
 
 // sendChatMessage 发送聊天文本消息。

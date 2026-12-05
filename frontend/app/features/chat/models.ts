@@ -185,6 +185,35 @@ export interface ChatBuyerNote {
   updated_at: number;
 }
 
+/** 买家级 AI 配置支持的三态覆盖策略。 */
+export type BuyerAIOverride = 'inherit' | 'enabled' | 'disabled';
+
+/** 由买家级 AI 配置接口归一后的 UI 模型。 */
+export interface BuyerAISettings {
+  /** 买家所属的闲鱼账号标识。 */
+  cookie_id: string;
+  /** 账号范围内的买家平台标识。 */
+  buyer_id: string;
+  /** 买家级 AI 启停覆盖策略。 */
+  ai_override: BuyerAIOverride;
+}
+
+/** 由买家列表接口归一后的单行 UI 模型。 */
+export interface BuyerAIListItem {
+  /** 买家所属的闲鱼账号标识。 */
+  cookie_id: string;
+  /** 账号范围内的买家平台标识。 */
+  buyer_id: string;
+  /** 买家展示昵称。 */
+  buyer_name: string;
+  /** 买家头像地址。 */
+  buyer_avatar_url: string;
+  /** 买家最近会话的最后消息毫秒时间戳。 */
+  last_message_at: number;
+  /** 买家级 AI 启停覆盖策略。 */
+  ai_override: BuyerAIOverride;
+}
+
 /** 简单资源创建接口的数值主键响应。 */
 /** 由当前 feature adapter 归一后的 MutationIDResponse UI 模型；不直接暴露 HTTP DTO。 */
 export interface MutationIDResponse {

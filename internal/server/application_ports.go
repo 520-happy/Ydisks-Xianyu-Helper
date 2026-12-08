@@ -428,7 +428,6 @@ type RuntimeLogsPort interface {
 
 // ApplicationPorts 是构造期注入 HTTP transport 的不可变应用 Port 集合。
 // 它不包含 adapter、数据库、平台 client、账号 Manager 或 worker 生命周期拥有权。
-// ApplicationPorts 保存构造期注入的应用服务快照。
 type ApplicationPorts struct {
 	// orders 是订单应用服务集合，HTTP 仅做 DTO 转换和错误映射。
 	orders OrdersPort
@@ -458,10 +457,6 @@ type ApplicationPorts struct {
 	itemStock ItemStockPort
 	// itemAISettings 是商品级 AI 配置用例。
 	itemAISettings ItemAISettingsPort
-	// buyerAISettings 是买家级 AI 配置用例。
-	buyerAISettings BuyerAISettingsPort
-	// batchMessages 保存通知任务应用端口。
-	batchMessages BatchMessagesPort
 	// accountLogin 是 Cookie 与二维码登录用例 Port。
 	accountLogin AccountLoginPort
 	// qrLogin 是二维码平台流程用例 Port。
@@ -494,6 +489,8 @@ type ApplicationPorts struct {
 	accountTasks AccountTasksPort
 	// chat 是聊天应用用例。
 	chat ChatPort
+	// batchMessage 是批量消息用例。
+	batchMessage BatchMessagePort
 	// uncertainNotifications 是通知不确定状态用例。
 	uncertainNotifications UncertainNotificationsPort
 	// notificationChannels 是通知渠道用例。
@@ -553,25 +550,24 @@ type ApplicationPortsInput struct {
 	ItemPlatformLifecycle       ItemPlatformLifecyclePort
 	ItemStock                   ItemStockPort
 	ItemAISettings              ItemAISettingsPort
-	BuyerAISettings             BuyerAISettingsPort
-	// BatchMessages 是通知任务应用端口。
-	BatchMessages          BatchMessagesPort
-	AccountLogin           AccountLoginPort
-	QRLogin                QRLoginPort
-	SessionRecovery        SessionRecoveryPort
-	PlatformCredentials    PlatformCredentialPort
-	Authentication         AuthenticationPort
-	LoginAudit             LoginAuditPort
-	PasswordLogin          PasswordLoginPort
-	AccountDelete          AccountDeletePort
-	AccountProfile         AccountProfilePort
-	AccountLongLogin       AccountLongLoginPort
-	CredentialVerification CredentialVerificationPort
-	AccountSettings        AccountSettingsPort
-	AccountRuntime         AccountRuntimePort
-	AccountSummaries       AccountSummaryPort
-	AccountTasks           AccountTasksPort
-	Chat                   ChatPort
+	AccountLogin                AccountLoginPort
+	QRLogin                     QRLoginPort
+	SessionRecovery             SessionRecoveryPort
+	PlatformCredentials         PlatformCredentialPort
+	Authentication              AuthenticationPort
+	LoginAudit                  LoginAuditPort
+	PasswordLogin               PasswordLoginPort
+	AccountDelete               AccountDeletePort
+	AccountProfile              AccountProfilePort
+	AccountLongLogin            AccountLongLoginPort
+	CredentialVerification      CredentialVerificationPort
+	AccountSettings             AccountSettingsPort
+	AccountRuntime              AccountRuntimePort
+	AccountSummaries            AccountSummaryPort
+	AccountTasks                AccountTasksPort
+	Chat                        ChatPort
+	// BatchMessage 是批量消息用例。
+	BatchMessage           BatchMessagePort
 	UncertainNotifications UncertainNotificationsPort
 	NotificationChannels   NotificationChannelsPort
 	Analytics              AnalyticsPort
@@ -605,12 +601,13 @@ func NewApplicationPorts(input ApplicationPortsInput) *ApplicationPorts {
 		itemSinglePublish: input.ItemSinglePublish, itemBatchPreview: input.ItemBatchPreview,
 		itemBatchManagement: input.ItemBatchManagement, itemCategoryRecommendation: input.ItemCategoryRecommendation,
 		itemBatchPreviewPersistence: input.ItemBatchPreviewPersistence, itemBatchLocalPublish: input.ItemBatchLocalPublish,
-		itemSync: input.ItemSync, itemCatalog: input.ItemCatalog, itemCatalogMutation: input.ItemCatalogMutation, itemPlatformLifecycle: input.ItemPlatformLifecycle, itemStock: input.ItemStock, itemAISettings: input.ItemAISettings, buyerAISettings: input.BuyerAISettings, batchMessages: input.BatchMessages,
+		itemSync: input.ItemSync, itemCatalog: input.ItemCatalog, itemCatalogMutation: input.ItemCatalogMutation, itemPlatformLifecycle: input.ItemPlatformLifecycle, itemStock: input.ItemStock, itemAISettings: input.ItemAISettings,
 		accountLogin: input.AccountLogin, qrLogin: input.QRLogin, sessionRecovery: input.SessionRecovery,
 		platformCredentials: input.PlatformCredentials, authentication: input.Authentication, loginAudit: input.LoginAudit,
 		passwordLogin: input.PasswordLogin, accountDelete: input.AccountDelete, accountProfile: input.AccountProfile,
 		accountLongLogin: input.AccountLongLogin, credentialVerification: input.CredentialVerification, accountSettings: input.AccountSettings, accountRuntime: input.AccountRuntime,
 		accountSummaries: input.AccountSummaries, accountTasks: input.AccountTasks, chat: input.Chat,
+		batchMessage:           input.BatchMessage,
 		uncertainNotifications: input.UncertainNotifications, notificationChannels: input.NotificationChannels,
 		analytics: input.Analytics, automationIssues: input.AutomationIssues, automationAudit: input.AutomationAudit, automationRules: input.AutomationRules,
 		cards: input.Cards, deliveryTemplates: input.DeliveryTemplates, apiRequestTester: input.APIRequestTester, publishAutomationRules: input.PublishAutomationRules, defaultReplies: input.DefaultReplies, itemGreetings: input.ItemGreetings, agentReplies: input.AgentReplies, library: input.Library,
@@ -634,12 +631,12 @@ func (ports *ApplicationPorts) validate() error {
 		{"orders", ports.orders}, {"order_refresh_jobs", ports.orderRefreshJobs}, {"item_single_publish", ports.itemSinglePublish},
 		{"item_batch_preview", ports.itemBatchPreview}, {"item_batch_management", ports.itemBatchManagement}, {"item_category_recommendation", ports.itemCategoryRecommendation},
 		{"item_batch_preview_persistence", ports.itemBatchPreviewPersistence}, {"item_batch_local_publish", ports.itemBatchLocalPublish}, {"item_sync", ports.itemSync},
-		{"item_catalog", ports.itemCatalog}, {"item_catalog_mutation", ports.itemCatalogMutation}, {"item_platform_lifecycle", ports.itemPlatformLifecycle}, {"item_stock", ports.itemStock}, {"item_ai_settings", ports.itemAISettings}, {"buyer_ai_settings", ports.buyerAISettings}, {"batch_messages", ports.batchMessages}, {"account_login", ports.accountLogin},
+		{"item_catalog", ports.itemCatalog}, {"item_catalog_mutation", ports.itemCatalogMutation}, {"item_platform_lifecycle", ports.itemPlatformLifecycle}, {"item_stock", ports.itemStock}, {"item_ai_settings", ports.itemAISettings}, {"account_login", ports.accountLogin},
 		{"qr_login", ports.qrLogin}, {"session_recovery", ports.sessionRecovery}, {"platform_credentials", ports.platformCredentials},
 		{"authentication", ports.authentication}, {"login_audit", ports.loginAudit}, {"password_login", ports.passwordLogin},
 		{"account_delete", ports.accountDelete}, {"account_profile", ports.accountProfile}, {"account_long_login", ports.accountLongLogin}, {"credential_verification", ports.credentialVerification},
 		{"account_settings", ports.accountSettings}, {"account_runtime", ports.accountRuntime}, {"account_summaries", ports.accountSummaries},
-		{"account_tasks", ports.accountTasks}, {"chat", ports.chat}, {"uncertain_notifications", ports.uncertainNotifications},
+		{"account_tasks", ports.accountTasks}, {"chat", ports.chat}, {"batch_message", ports.batchMessage}, {"uncertain_notifications", ports.uncertainNotifications},
 		{"notification_channels", ports.notificationChannels}, {"analytics", ports.analytics}, {"automation_issues", ports.automationIssues}, {"automation_audit", ports.automationAudit},
 		{"automation_rules", ports.automationRules}, {"cards", ports.cards}, {"publish_automation_rules", ports.publishAutomationRules},
 		{"default_replies", ports.defaultReplies}, {"item_greetings", ports.itemGreetings}, {"agent_replies", ports.agentReplies}, {"library", ports.library}, {"keywords", ports.keywords}, {"settings", ports.settings}, {"network_access", ports.networkAccess}, {"admin", ports.admin},
@@ -790,4 +787,12 @@ func (server *Server) authenticationApplication() AuthenticationPort {
 // settingsApplication 返回系统设置用例。
 func (server *Server) settingsApplication() SettingsPort {
 	return server.applicationServiceSet().settings
+}
+
+// applicationServiceSet 返回构造期注入的不可变 Port 快照；零值 Server 不会隐式装配业务服务。
+func (server *Server) applicationServiceSet() *ApplicationPorts {
+	if server == nil || server.applications == nil {
+		return emptyApplicationPorts
+	}
+	return server.applications
 }

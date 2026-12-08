@@ -1,12 +1,12 @@
 /** AppRoute 表示认证后可通过浏览器地址直接访问的业务页面。 */
-export type AppRoute = 'dashboard' | 'accounts' | 'chat' | 'buyers' | 'orders' | 'sales' | 'cards' | 'items' | 'rules' | 'delivery-templates' | 'library' | 'notifications' | 'logs' | 'settings' | 'api-access';
+export type AppRoute = 'dashboard' | 'accounts' | 'chat' | 'batch-message' | 'orders' | 'sales' | 'cards' | 'items' | 'rules' | 'delivery-templates' | 'library' | 'notifications' | 'logs' | 'settings' | 'api-access';
 
 /** routeByPath 保存浏览器地址到业务路由标识的唯一映射，避免页面各自解析 URL。 */
 export const routeByPath: Readonly<Record<string, AppRoute>> = {
   '/app/dashboard': 'dashboard',
   '/app/accounts': 'accounts',
   '/app/chat': 'chat',
-  '/app/buyers': 'buyers',
+  '/app/batch-message': 'batch-message',
   '/app/orders': 'orders',
   '/app/sales': 'sales',
   '/app/cards': 'cards',

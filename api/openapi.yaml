@@ -6,121 +6,6 @@ info:
 servers:
   - url: /
 paths:
-  /api/v1/buyers/{cookie_id}/batch-messages:
-    parameters:
-      - {name: cookie_id, in: path, required: true, schema: {type: string}}
-    get:
-      operationId: getBuyerBatchMessages
-      summary: 买家售后交易通知任务
-      security: [{cookieAuth: []}]
-      responses:
-        '200':
-          description: 通知任务响应
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/BatchMessageResponse'
-        '400':
-          description: 通知任务响应
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          description: 通知任务响应
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '403':
-          description: 通知任务响应
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '404':
-          description: 账号不存在
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '409':
-          description: 通知任务响应
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
-          description: 通知任务响应
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '503':
-          description: 通知任务响应
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-    post:
-      operationId: postBuyerBatchMessages
-      summary: 买家售后交易通知任务
-      security: [{cookieAuth: []}]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/BatchMessageRequest'
-      responses:
-        '200':
-          description: 通知任务响应
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/BatchMessageResponse'
-        '400':
-          description: 通知任务响应
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '401':
-          description: 通知任务响应
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '403':
-          description: 通知任务响应
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '404':
-          description: 账号不存在
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '409':
-          description: 通知任务响应
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '500':
-          description: 通知任务响应
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '503':
-          description: 通知任务响应
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
   "/api/v1/access-tokens":
     get:
       operationId: getApiV1AccessTokens
@@ -2541,10 +2426,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-  "/api/v1/buyers/{cookie_id}":
+  "/api/v1/batch-messages/{cookie_id}/buyers":
     get:
-      operationId: getApiV1BuyersBycookie_id
-      summary: 读取账号下买家列表及其 AI 客服配置
+      operationId: getApiV1BatchMessagesBycookie_idBuyers
+      summary: 读取账号下可手动选择的买家列表
       parameters:
         - {name: cookie_id, in: path, required: true, schema: {type: string}}
       security: [{cookieAuth: []}, {bearerAuth: []}]
@@ -2553,53 +2438,114 @@ paths:
           description: 成功
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/BuyerAIListResponse'}
+              schema: {$ref: '#/components/schemas/BatchMessageBuyersResponse'}
         '400': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
         '401': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
         '403': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
         '404': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
         '500': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
-  "/api/v1/buyers/{cookie_id}/{buyer_id}/ai-settings":
-    get:
-      operationId: getApiV1BuyersBycookie_idBybuyer_idAiSettings
-      summary: 读取买家级 AI 客服配置
+  "/api/v1/batch-messages/{cookie_id}/preview":
+    post:
+      operationId: postApiV1BatchMessagesBycookie_idPreview
+      summary: 预览批量消息收件人（不发送）
       parameters:
         - {name: cookie_id, in: path, required: true, schema: {type: string}}
-        - {name: buyer_id, in: path, required: true, schema: {type: string}}
-      security: [{cookieAuth: []}, {bearerAuth: []}]
-      responses:
-        '200':
-          description: 成功
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/BuyerAISettingsResponse'}
-        '400': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
-        '401': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
-        '403': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
-        '404': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
-        '500': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
-    put:
-      operationId: putApiV1BuyersBycookie_idBybuyer_idAiSettings
-      summary: 保存买家级 AI 客服配置
-      parameters:
-        - {name: cookie_id, in: path, required: true, schema: {type: string}}
-        - {name: buyer_id, in: path, required: true, schema: {type: string}}
       security: [{cookieAuth: []}, {bearerAuth: []}]
       requestBody:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/BuyerAISettingsUpdateRequest'}
+            schema: {$ref: '#/components/schemas/BatchMessageCreateRequest'}
       responses:
         '200':
           description: 成功
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/BuyerAISettingsResponse'}
+              schema: {$ref: '#/components/schemas/BatchMessagePreviewResponse'}
         '400': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
         '401': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
         '403': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
         '404': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
+        '500': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
+  "/api/v1/batch-messages/{cookie_id}":
+    post:
+      operationId: postApiV1BatchMessagesBycookie_id
+      summary: 创建批量消息并启动后台发送
+      parameters:
+        - {name: cookie_id, in: path, required: true, schema: {type: string}}
+      security: [{cookieAuth: []}, {bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/BatchMessageCreateRequest'}
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BatchMessageSummaryResponse'}
+        '400': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
+        '401': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
+        '403': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
+        '404': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
+        '500': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
+    get:
+      operationId: getApiV1BatchMessagesBycookie_id
+      summary: 读取账号最近的批量消息批次
+      parameters:
+        - {name: cookie_id, in: path, required: true, schema: {type: string}}
+        - {name: limit, in: query, required: false, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+      security: [{cookieAuth: []}, {bearerAuth: []}]
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BatchMessageListResponse'}
+        '400': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
+        '401': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
+        '403': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
+        '404': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
+        '500': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
+  "/api/v1/batch-messages/{cookie_id}/{batch_id}":
+    get:
+      operationId: getApiV1BatchMessagesBycookie_idBybatch_id
+      summary: 读取批量消息批次及其收件人发送结果
+      parameters:
+        - {name: cookie_id, in: path, required: true, schema: {type: string}}
+        - {name: batch_id, in: path, required: true, schema: {type: string}}
+      security: [{cookieAuth: []}, {bearerAuth: []}]
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BatchMessageDetailResponse'}
+        '400': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
+        '401': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
+        '403': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
+        '404': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
+        '500': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
+  "/api/v1/batch-messages/{cookie_id}/{batch_id}/cancel":
+    post:
+      operationId: postApiV1BatchMessagesBycookie_idBybatch_idCancel
+      summary: 取消批量消息批次
+      parameters:
+        - {name: cookie_id, in: path, required: true, schema: {type: string}}
+        - {name: batch_id, in: path, required: true, schema: {type: string}}
+      security: [{cookieAuth: []}, {bearerAuth: []}]
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BatchMessageDetailResponse'}
+        '400': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
+        '401': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
+        '403': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
+        '404': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
+        '409': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
         '500': {description: 统一错误响应, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorResponse'}}}}
   "/api/v1/cards":
     get:
@@ -9712,48 +9658,6 @@ components:
       scheme: bearer
       bearerFormat: Ydisks API Token
   schemas:
-    BatchMessageRequest:
-      type: object
-      required: [action]
-      properties:
-        action: {type: string, enum: [preview, confirm, pause, resume, cancel]}
-        id: {type: string}
-        text: {type: string, maxLength: 1000}
-        search: {type: string}
-        item_id: {type: string}
-        since: {type: integer, format: int64}
-        until: {type: integer, format: int64}
-    BatchMessageResponse:
-      type: object
-      required: [tasks, next_at]
-      properties:
-        next_at: {type: integer, format: int64}
-        tasks:
-          type: array
-          items:
-            $ref: '#/components/schemas/BatchMessageTask'
-    BatchMessageTask:
-      type: object
-      required: [id, text, status, created_at, recipients]
-      properties:
-        id: {type: string}
-        text: {type: string}
-        status: {type: string}
-        created_at: {type: integer, format: int64}
-        recipients:
-          type: array
-          items:
-            $ref: '#/components/schemas/BatchMessageRecipient'
-    BatchMessageRecipient:
-      type: object
-      required: [buyer_id, name, chat_id, item_id, status, message_key]
-      properties:
-        buyer_id: {type: string}
-        name: {type: string}
-        chat_id: {type: string}
-        item_id: {type: string}
-        status: {type: string}
-        message_key: {type: string}
     ApiResponse:
       type: object
       required: [success]
@@ -10687,38 +10591,102 @@ components:
         item_id: {type: string}
         ai_override: {$ref: '#/components/schemas/ItemAIOverride'}
         item_context: {type: string, maxLength: 12000}
-    BuyerAIOverride:
+    BatchMessageMode:
       type: string
-      enum: [inherit, enabled, disabled]
-    BuyerAISettingsUpdateRequest:
+      enum: [item, manual, receipt]
+    BatchMessageReceiptFilter:
+      type: string
+      enum: [received, not_received]
+    BatchMessageStatus:
+      type: string
+      enum: [pending, running, completed, completed_with_failures, failed, cancelled, interrupted]
+    BatchMessageRecipientStatus:
+      type: string
+      enum: [pending, sent, failed, skipped, cancelled, uncertain]
+    BatchMessageCreateRequest:
       type: object
-      required: [ai_override]
+      required: [mode, message]
       properties:
-        ai_override: {$ref: '#/components/schemas/BuyerAIOverride'}
-    BuyerAISettingsResponse:
+        mode: {$ref: '#/components/schemas/BatchMessageMode'}
+        item_id: {type: string}
+        receipt_filter: {$ref: '#/components/schemas/BatchMessageReceiptFilter'}
+        message: {type: string, maxLength: 2000}
+        delay_seconds: {type: integer, minimum: 0, maximum: 30}
+        buyer_ids:
+          type: array
+          items: {type: string}
+    BatchMessageRecipient:
       type: object
-      required: [cookie_id, buyer_id, ai_override]
+      required: [buyer_id, chat_id, buyer_name, order_count, has_session]
       properties:
-        cookie_id: {type: string}
         buyer_id: {type: string}
-        ai_override: {$ref: '#/components/schemas/BuyerAIOverride'}
-    BuyerAIListItem:
-      type: object
-      required: [cookie_id, buyer_id, buyer_name, buyer_avatar_url, last_message_at, ai_override]
-      properties:
-        cookie_id: {type: string}
-        buyer_id: {type: string}
+        chat_id: {type: string}
         buyer_name: {type: string}
-        buyer_avatar_url: {type: string}
-        last_message_at: {type: integer, format: int64}
-        ai_override: {$ref: '#/components/schemas/BuyerAIOverride'}
-    BuyerAIListResponse:
+        order_count: {type: integer}
+        has_session: {type: boolean}
+    BatchMessageBuyersResponse:
       type: object
       required: [buyers]
       properties:
         buyers:
           type: array
-          items: {$ref: '#/components/schemas/BuyerAIListItem'}
+          items: {$ref: '#/components/schemas/BatchMessageRecipient'}
+    BatchMessagePreviewResponse:
+      type: object
+      required: [recipients, total_count, capped]
+      properties:
+        recipients:
+          type: array
+          items: {$ref: '#/components/schemas/BatchMessageRecipient'}
+        total_count: {type: integer}
+        capped: {type: boolean}
+    BatchMessageRecipientResult:
+      type: object
+      required: [buyer_id, chat_id, buyer_name, status, error_message, sent_at]
+      properties:
+        buyer_id: {type: string}
+        chat_id: {type: string}
+        buyer_name: {type: string}
+        status: {$ref: '#/components/schemas/BatchMessageRecipientStatus'}
+        error_message: {type: string}
+        sent_at: {type: integer, format: int64}
+    BatchMessageSummaryResponse:
+      type: object
+      required: [id, cookie_id, mode, item_id, receipt_filter, message, delay_seconds, status, total_count, sent_count, failed_count, skipped_count, error_message, created_at, updated_at, started_at, finished_at]
+      properties:
+        id: {type: string}
+        cookie_id: {type: string}
+        mode: {$ref: '#/components/schemas/BatchMessageMode'}
+        item_id: {type: string}
+        receipt_filter: {type: string}
+        message: {type: string}
+        delay_seconds: {type: integer}
+        status: {$ref: '#/components/schemas/BatchMessageStatus'}
+        total_count: {type: integer}
+        sent_count: {type: integer}
+        failed_count: {type: integer}
+        skipped_count: {type: integer}
+        error_message: {type: string}
+        created_at: {type: integer, format: int64}
+        updated_at: {type: integer, format: int64}
+        started_at: {type: integer, format: int64}
+        finished_at: {type: integer, format: int64}
+    BatchMessageDetailResponse:
+      allOf:
+        - $ref: '#/components/schemas/BatchMessageSummaryResponse'
+        - type: object
+          required: [recipients]
+          properties:
+            recipients:
+              type: array
+              items: {$ref: '#/components/schemas/BatchMessageRecipientResult'}
+    BatchMessageListResponse:
+      type: object
+      required: [batches]
+      properties:
+        batches:
+          type: array
+          items: {$ref: '#/components/schemas/BatchMessageSummaryResponse'}
     ItemListResponse:
       type: object
       required: [id, cookie_id, item_id, item_title, item_description, item_category, item_price, item_detail, item_image, is_multi_spec, multi_quantity_delivery, is_multi_qty_ship, ai_override]

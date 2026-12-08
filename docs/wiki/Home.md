@@ -41,6 +41,7 @@ Windows registers the `YdisksXianyuHelper` service. macOS provides Apple Silicon
 - [Delivery Templates](Delivery-Templates)
 - [Automated Delivery and Replies](Automated-Delivery-and-Replies) (sidebar entry: “自动化规则”, Automation Rules)
 - [Chat and Account Automation](Chat-and-Account-Automation)
+- [Batch Messaging](Batch-Messaging)
 - [Bulk Listing](Bulk-Listing)
 - [AI, Notifications and Operations](AI-Notifications-and-Operations) (sidebar entry: “通知设置”, Notification Settings)
 - [System and AI](System-and-AI)

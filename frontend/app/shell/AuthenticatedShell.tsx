@@ -97,8 +97,8 @@ const Notifications = lazy(/* Notifications 页面按路由激活时加载。 */
 const FeishuBindingPanel = lazy(/* FeishuBindingPanel 在用户选择扫码授权连接方式时加载。 */ () => import('../features/notifications/components/FeishuBindingPanel').then(/* module 提供扫码绑定面板的具名导出。 */ module => ({ default: module.FeishuBindingPanel })));
 // Chat 是按需加载的聊天页面，避免未访问时载入聊天历史和 WebSocket 视图。
 const Chat = lazy(/* Chat 页面按路由激活时加载。 */ () => import('../features/chat/pages/Chat'));
-// BuyerAIList 在买家 AI 设置页面按路由激活时加载。
-const BuyerAIList = lazy(/* 买家 AI 设置页面按路由激活时加载。 */ () => import('../features/chat/pages/BuyerAIList').then(/* module 提供买家 AI 设置页面的具名导出。 */ module => ({ default: module.BuyerAIList })));
+// BatchMessage 是按需加载的批量发消息页面，避免未访问时载入收件人选择与发送进度视图。
+const BatchMessage = lazy(/* 批量发消息页面按路由激活时加载。 */ () => import('../features/batch-message/pages/BatchMessage').then(/* module 提供批量发消息页面的具名导出。 */ module => ({ default: module.BatchMessage })));
 // RuntimeLogs 是按需加载的运行日志页面，仅在管理员访问时加载，避免普通用户下载诊断代码。
 const RuntimeLogs = lazy(/* RuntimeLogs 页面按路由激活时加载。 */ () => import('../features/logs/pages/RuntimeLogs'));
 
@@ -155,7 +155,7 @@ export const AppContent: React.FC<AppContentProps> = ({
       case 'dashboard': return <Dashboard />;
       case 'accounts': return <AccountList accountEditModal={AccountEditModal} onOpenChat={onOpenChat} />;
       case 'chat': return <Chat libraryImageChooser={LibraryImageChooser} initialChatLink={chatDeepLink} />;
-      case 'buyers': return <BuyerAIList />;
+      case 'batch-message': return <BatchMessage />;
       case 'orders': return <OrderList />;
       case 'sales': return <SalesStats />;
       case 'cards': return <CardList libraryImageChooser={LibraryImageChooser} />;

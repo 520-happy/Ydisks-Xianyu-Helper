@@ -39,8 +39,6 @@ func TestOpenAPISuccessContractCoverage(t *testing.T) {
 		{name: "chat-manual-takeover", run: TestChatManualTakeoverBearerScopeUsesNarrowSettingsOnly},
 		{name: "item-platform-unpublish", run: TestItemPlatformUnpublishHandlerContract},
 		{name: "item-stock", run: TestItemStockHandlerContract},
-		{name: "buyer-ai-settings", run: TestBuyerAISettingsHandlersContract},
-		{name: "buyer-batch-messages", run: TestBatchMessageHandlersContract},
 		{name: "versioned-account", run: TestVersionedAccountRoutesPreserveLegacyContracts},
 		{name: "versioned-account-credentials", run: TestVersionedAccountCredentialRoutesPreserveLegacyContracts},
 		{name: "versioned-account-settings", run: TestVersionedAccountSettingsRoutesPreserveLegacyContracts},
@@ -76,6 +74,7 @@ func TestOpenAPISuccessContractCoverage(t *testing.T) {
 		{name: "credential-verification", run: TestCredentialVerificationHandlersContract},
 		{name: "order-adjust-price", run: TestAdjustOrderPriceEndToEnd},
 		{name: "network-access", run: TestNetworkAccessHandlers},
+		{name: "batch-message", run: TestBatchMessageHandlersContract},
 	}
 	// scenario 是当前执行的领域真实响应场景。
 	for _, scenario := range scenarios {

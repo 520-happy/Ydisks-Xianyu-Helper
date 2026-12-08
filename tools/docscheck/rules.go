@@ -259,6 +259,7 @@ var pagePairs = []zhEnPair{
 	{"新手入门.zh-CN.md", "Quick-Start-Guide.md"},
 	{"账号管理.zh-CN.md", "Account-Management.md"},
 	{"在线聊天与账号自动任务.zh-CN.md", "Chat-and-Account-Automation.md"},
+	{"批量发消息.zh-CN.md", "Batch-Messaging.md"},
 	{"自动化发货与回复.zh-CN.md", "Automated-Delivery-and-Replies.md"},
 	{"砍价订单与自动发货流程.zh-CN.md", "Bargain-Orders-and-Delivery-Flow.md"},
 	{"卡密库存.zh-CN.md", "Card-Inventory.md"},

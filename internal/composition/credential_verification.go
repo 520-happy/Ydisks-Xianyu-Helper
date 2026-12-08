@@ -51,6 +51,33 @@ func buildCredentialVerification(accountRepository interface {
 	return service, nil
 }
 
+// accountLoginApplications 是账号登录入口用例的构造结果：手动登录、扫码登录与扫码会话登记表。
+type accountLoginApplications struct {
+	// create 是手动 Cookie 登录应用服务。
+	create *accountapp.LoginService
+	// qr 是扫码成功凭证持久化应用服务。
+	qr *accountapp.QRLoginService
+	// qrSessions 是扫码会话登记表，管理扫码会话所有权、过期回收和幂等结果。
+	qrSessions *accountapp.QRLoginSessionRegistry
+}
+
+// buildAccountLoginApplications 装配账号登录入口用例：手动登录、扫码登录与扫码会话登记表。
+func buildAccountLoginApplications(dependencies Dependencies, loginLifecycle *adapter.AccountLoginLifecycle) (accountLoginApplications, error) {
+	// create、createErr 分别是手动 Cookie 登录应用服务及其构造错误。
+	create, createErr := accountapp.NewLoginService(loginLifecycle)
+	if createErr != nil {
+		return accountLoginApplications{}, fmt.Errorf("构造账号登录创建服务失败: %w", createErr)
+	}
+	// qr、qrErr 分别是扫码成功凭证持久化应用服务及其构造错误。
+	qr, qrErr := accountapp.NewQRLoginService(dependencies.AccountDependencies.NewQRLoginRepository(), loginLifecycle)
+	if qrErr != nil {
+		return accountLoginApplications{}, fmt.Errorf("构造扫码登录服务失败: %w", qrErr)
+	}
+	// qrSessions 将扫码会话所有权、过期回收和幂等结果放在应用边界内。
+	qrSessions := accountapp.NewQRLoginSessionRegistry()
+	return accountLoginApplications{create: create, qr: qr, qrSessions: qrSessions}, nil
+}
+
 // buildAccountLoginServices 装配长登录用例与续期安全验证用例，二者共享同一个账号 repository 与凭证写回通道。
 func buildAccountLoginServices(accountRepository interface {
 	accountapp.ProfileSummaryRepository

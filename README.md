@@ -71,6 +71,7 @@ links and view data.
 | Account management | Multi-account start/stop, QR login, profile refresh, online status, login audit, and notes. |
 | Credential renewal | Scheduled Cookie/token renewal, WebSocket credential updates, recovery, cooldowns, and failure disabling. |
 | Instant messaging | Account-isolated chat, history, Xianyu emoji, text/images, official system-message recognition, keyword replies (multiple expressions, contains or regular-expression matching, multi-product scope), default replies, and one-reply limits. Per-item first replies send one preset message (text and optional image) the first time a buyer asks about selected items. |
+| Batch messaging | Send one text message to many buyers: by item buyers, manual buyer selection, or receipt status (received vs not received); recipient preview with explicit confirmation, at most 100 recipients per batch, 5-second default delay between sends (2–30 seconds), per-buyer sent/failed results, and persisted batch records. |
 | Automation center | Unpaid-order price changes, paid delivery, staged bargain free shipping, review gifts, review reminders, failure recovery, manual-intervention notifications, and idempotency checkpoints. |
 | Account tasks | Event-driven automatic reviews based on locally recorded buyer-confirmed-receipt events, daily product refresh, manual execution, execution records, and idempotency protection. |
 | Card inventory | Text, batch cards, images, and API delivery, with batch import, quantity, and delay settings. |

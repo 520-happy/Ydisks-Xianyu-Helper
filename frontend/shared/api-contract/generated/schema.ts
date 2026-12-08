@@ -4,26 +4,6 @@
  */
 
 export interface paths {
-    "/api/v1/buyers/{cookie_id}/batch-messages": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                cookie_id: string;
-            };
-            cookie?: never;
-        };
-        /** 买家售后交易通知任务 */
-        get: operations["getBuyerBatchMessages"];
-        put?: never;
-        /** 买家售后交易通知任务 */
-        post: operations["postBuyerBatchMessages"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/access-tokens": {
         parameters: {
             query?: never;
@@ -706,15 +686,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/buyers/{cookie_id}": {
+    "/api/v1/batch-messages/{cookie_id}/buyers": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** 读取账号下买家列表及其 AI 客服配置 */
-        get: operations["getApiV1BuyersBycookie_id"];
+        /** 读取账号下可手动选择的买家列表 */
+        get: operations["getApiV1BatchMessagesBycookie_idBuyers"];
         put?: never;
         post?: never;
         delete?: never;
@@ -723,18 +703,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/buyers/{cookie_id}/{buyer_id}/ai-settings": {
+    "/api/v1/batch-messages/{cookie_id}/preview": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** 读取买家级 AI 客服配置 */
-        get: operations["getApiV1BuyersBycookie_idBybuyer_idAiSettings"];
-        /** 保存买家级 AI 客服配置 */
-        put: operations["putApiV1BuyersBycookie_idBybuyer_idAiSettings"];
+        get?: never;
+        put?: never;
+        /** 预览批量消息收件人（不发送） */
+        post: operations["postApiV1BatchMessagesBycookie_idPreview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/batch-messages/{cookie_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 读取账号最近的批量消息批次 */
+        get: operations["getApiV1BatchMessagesBycookie_id"];
+        put?: never;
+        /** 创建批量消息并启动后台发送 */
+        post: operations["postApiV1BatchMessagesBycookie_id"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/batch-messages/{cookie_id}/{batch_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 读取批量消息批次及其收件人发送结果 */
+        get: operations["getApiV1BatchMessagesBycookie_idBybatch_id"];
+        put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/batch-messages/{cookie_id}/{batch_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 取消批量消息批次 */
+        post: operations["postApiV1BatchMessagesBycookie_idBybatch_idCancel"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2675,39 +2706,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        BatchMessageRequest: {
-            /** @enum {string} */
-            action: "preview" | "confirm" | "pause" | "resume" | "cancel";
-            id?: string;
-            text?: string;
-            search?: string;
-            item_id?: string;
-            /** Format: int64 */
-            since?: number;
-            /** Format: int64 */
-            until?: number;
-        };
-        BatchMessageResponse: {
-            /** Format: int64 */
-            next_at: number;
-            tasks: components["schemas"]["BatchMessageTask"][];
-        };
-        BatchMessageTask: {
-            id: string;
-            text: string;
-            status: string;
-            /** Format: int64 */
-            created_at: number;
-            recipients: components["schemas"]["BatchMessageRecipient"][];
-        };
-        BatchMessageRecipient: {
-            buyer_id: string;
-            name: string;
-            chat_id: string;
-            item_id: string;
-            status: string;
-            message_key: string;
-        };
         /** @description 统一响应的稳定字段；业务成功字段由各阶段 operation schema 收紧。 */
         ApiResponse: {
             success: boolean;
@@ -3513,26 +3511,73 @@ export interface components {
             item_context: string;
         };
         /** @enum {string} */
-        BuyerAIOverride: "inherit" | "enabled" | "disabled";
-        BuyerAISettingsUpdateRequest: {
-            ai_override: components["schemas"]["BuyerAIOverride"];
+        BatchMessageMode: "item" | "manual" | "receipt";
+        /** @enum {string} */
+        BatchMessageReceiptFilter: "received" | "not_received";
+        /** @enum {string} */
+        BatchMessageStatus: "pending" | "running" | "completed" | "completed_with_failures" | "failed" | "cancelled" | "interrupted";
+        /** @enum {string} */
+        BatchMessageRecipientStatus: "pending" | "sent" | "failed" | "skipped" | "cancelled" | "uncertain";
+        BatchMessageCreateRequest: {
+            mode: components["schemas"]["BatchMessageMode"];
+            item_id?: string;
+            receipt_filter?: components["schemas"]["BatchMessageReceiptFilter"];
+            message: string;
+            delay_seconds?: number;
+            buyer_ids?: string[];
         };
-        BuyerAISettingsResponse: {
-            cookie_id: string;
+        BatchMessageRecipient: {
             buyer_id: string;
-            ai_override: components["schemas"]["BuyerAIOverride"];
-        };
-        BuyerAIListItem: {
-            cookie_id: string;
-            buyer_id: string;
+            chat_id: string;
             buyer_name: string;
-            buyer_avatar_url: string;
-            /** Format: int64 */
-            last_message_at: number;
-            ai_override: components["schemas"]["BuyerAIOverride"];
+            order_count: number;
+            has_session: boolean;
         };
-        BuyerAIListResponse: {
-            buyers: components["schemas"]["BuyerAIListItem"][];
+        BatchMessageBuyersResponse: {
+            buyers: components["schemas"]["BatchMessageRecipient"][];
+        };
+        BatchMessagePreviewResponse: {
+            recipients: components["schemas"]["BatchMessageRecipient"][];
+            total_count: number;
+            capped: boolean;
+        };
+        BatchMessageRecipientResult: {
+            buyer_id: string;
+            chat_id: string;
+            buyer_name: string;
+            status: components["schemas"]["BatchMessageRecipientStatus"];
+            error_message: string;
+            /** Format: int64 */
+            sent_at: number;
+        };
+        BatchMessageSummaryResponse: {
+            id: string;
+            cookie_id: string;
+            mode: components["schemas"]["BatchMessageMode"];
+            item_id: string;
+            receipt_filter: string;
+            message: string;
+            delay_seconds: number;
+            status: components["schemas"]["BatchMessageStatus"];
+            total_count: number;
+            sent_count: number;
+            failed_count: number;
+            skipped_count: number;
+            error_message: string;
+            /** Format: int64 */
+            created_at: number;
+            /** Format: int64 */
+            updated_at: number;
+            /** Format: int64 */
+            started_at: number;
+            /** Format: int64 */
+            finished_at: number;
+        };
+        BatchMessageDetailResponse: components["schemas"]["BatchMessageSummaryResponse"] & {
+            recipients: components["schemas"]["BatchMessageRecipientResult"][];
+        };
+        BatchMessageListResponse: {
+            batches: components["schemas"]["BatchMessageSummaryResponse"][];
         };
         ItemListResponse: {
             id: number;
@@ -4719,180 +4764,6 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    getBuyerBatchMessages: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                cookie_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 通知任务响应 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BatchMessageResponse"];
-                };
-            };
-            /** @description 通知任务响应 */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description 通知任务响应 */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description 通知任务响应 */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description 账号不存在 */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description 通知任务响应 */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description 通知任务响应 */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description 通知任务响应 */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    postBuyerBatchMessages: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                cookie_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BatchMessageRequest"];
-            };
-        };
-        responses: {
-            /** @description 通知任务响应 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BatchMessageResponse"];
-                };
-            };
-            /** @description 通知任务响应 */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description 通知任务响应 */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description 通知任务响应 */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description 账号不存在 */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description 通知任务响应 */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description 通知任务响应 */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description 通知任务响应 */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
     getApiV1AccessTokens: {
         parameters: {
             query?: never;
@@ -8329,7 +8200,7 @@ export interface operations {
             };
         };
     };
-    getApiV1BuyersBycookie_id: {
+    getApiV1BatchMessagesBycookie_idBuyers: {
         parameters: {
             query?: never;
             header?: never;
@@ -8346,7 +8217,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BuyerAIListResponse"];
+                    "application/json": components["schemas"]["BatchMessageBuyersResponse"];
                 };
             };
             /** @description 统一错误响应 */
@@ -8396,87 +8267,18 @@ export interface operations {
             };
         };
     };
-    getApiV1BuyersBycookie_idBybuyer_idAiSettings: {
+    postApiV1BatchMessagesBycookie_idPreview: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 cookie_id: string;
-                buyer_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description 成功 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BuyerAISettingsResponse"];
-                };
-            };
-            /** @description 统一错误响应 */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description 统一错误响应 */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description 统一错误响应 */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description 统一错误响应 */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description 统一错误响应 */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    putApiV1BuyersBycookie_idBybuyer_idAiSettings: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                cookie_id: string;
-                buyer_id: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["BuyerAISettingsUpdateRequest"];
+                "application/json": components["schemas"]["BatchMessageCreateRequest"];
             };
         };
         responses: {
@@ -8486,7 +8288,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BuyerAISettingsResponse"];
+                    "application/json": components["schemas"]["BatchMessagePreviewResponse"];
                 };
             };
             /** @description 统一错误响应 */
@@ -8518,6 +8320,291 @@ export interface operations {
             };
             /** @description 统一错误响应 */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 统一错误响应 */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getApiV1BatchMessagesBycookie_id: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                cookie_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchMessageListResponse"];
+                };
+            };
+            /** @description 统一错误响应 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 统一错误响应 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 统一错误响应 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 统一错误响应 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 统一错误响应 */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    postApiV1BatchMessagesBycookie_id: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cookie_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchMessageCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description 成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchMessageSummaryResponse"];
+                };
+            };
+            /** @description 统一错误响应 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 统一错误响应 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 统一错误响应 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 统一错误响应 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 统一错误响应 */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getApiV1BatchMessagesBycookie_idBybatch_id: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cookie_id: string;
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchMessageDetailResponse"];
+                };
+            };
+            /** @description 统一错误响应 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 统一错误响应 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 统一错误响应 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 统一错误响应 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 统一错误响应 */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    postApiV1BatchMessagesBycookie_idBybatch_idCancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cookie_id: string;
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 成功 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchMessageDetailResponse"];
+                };
+            };
+            /** @description 统一错误响应 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 统一错误响应 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 统一错误响应 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 统一错误响应 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 统一错误响应 */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

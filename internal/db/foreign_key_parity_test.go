@@ -151,7 +151,7 @@ func TestMultiDB_SessionForeignKeyAndReconciliationUpgrade(t *testing.T) {
 			pending("o-live", "c901")
 			pending("o-orphan", "no-such-account")
 			// err 是重新升级错误。
-			if err := goose.UpTo(store.DB, "migrations/"+subdir, 72); err != nil {
+			if err := goose.UpTo(store.DB, "migrations/"+subdir, 73); err != nil {
 				t.Fatalf("up: %v", err)
 			}
 			if count(`SELECT COUNT(*) FROM automation_rule_actions`) != 0 {
@@ -194,6 +194,8 @@ var handledCascadeChains = []string{
 	"users>automation_rules>automation_rule_actions",
 	// 删用户时逐个删除账号，账号行删除前不会由用户级联到账号下级。
 	"users>cookies>automation_rules",
+	// 删账号时先显式删除批次与收件人（见 deleteCookieTx），避免多批次级联漏删。
+	"users>cookies>batch_messages",
 	"users>cookies>chat_sessions",
 	"users>cookies>item_greeting_rules",
 }

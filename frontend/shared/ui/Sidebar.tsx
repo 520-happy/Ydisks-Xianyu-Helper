@@ -2,8 +2,8 @@ import React from 'react';
 import ThemeToggle from './ThemeToggle';
 import type { ThemePreference } from '../browser/themePreference';
 import {
-  Bell, Bot, Box, ChevronLeft, ChevronRight, CreditCard, FileStack, Library, LayoutDashboard, KeyRound,
-  GitCommitHorizontal, LogOut, MessageCircleMore, ScrollText, Settings, ShoppingBag, TrendingUp, Users, Zap,
+  Bell, Box, ChevronLeft, ChevronRight, CreditCard, FileStack, Library, LayoutDashboard, KeyRound,
+  GitCommitHorizontal, LogOut, MessageCircleMore, ScrollText, Send, Settings, ShoppingBag, TrendingUp, Users, Zap,
 } from 'lucide-react';
 import NewVersionBadge from './NewVersionBadge';
 import { YdisksBrandIcon } from './YdisksLogo';
@@ -41,7 +41,7 @@ const Sidebar: React.FC<SidebarProps> = ({
     { id: 'dashboard', icon: LayoutDashboard, label: '仪表盘' },
     { id: 'accounts', icon: Users, label: '账号管理' },
     { id: 'chat', icon: MessageCircleMore, label: '在线聊天' },
-    { id: 'buyers', icon: Bot, label: '买家 AI 设置' },
+    { id: 'batch-message', icon: Send, label: '批量发消息' },
     { id: 'library', icon: Library, label: '本地资源库' },
     { id: 'cards', icon: CreditCard, label: '卡密库存' },
     { id: 'items', icon: Box, label: '商品列表' },

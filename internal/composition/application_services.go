@@ -89,10 +89,6 @@ type Services struct {
 	itemCatalogMutation *itemapp.CatalogMutationService
 	// itemAISettings 是商品级 AI 配置应用服务。
 	itemAISettings *itemapp.ItemAISettingsService
-	// buyerAISettings 是买家级 AI 配置应用服务。
-	buyerAISettings *chatapp.BuyerAISettingsService
-	// batchMessages 拥有通知任务持久化与串行发送生命周期。
-	batchMessages *chatapp.BatchService
 	// accountLogin 是账号登录应用服务。
 	accountLogin *accountLoginService
 	// authentication 是用户会话、密码校验和登录凭据应用服务。
@@ -121,6 +117,8 @@ type Services struct {
 	credentialWake *automationapp.CredentialWakeService
 	// chat 是聊天历史查询应用服务，负责用户归属和分页编排。
 	chat *chatapp.Service
+	// batchMessage 是批量消息应用服务，负责收件人解析、异步发送与取消；发送复用 chat 服务。
+	batchMessage *chatapp.BatchMessageService
 	// uncertainNotifications 是通知不确定状态运维查询应用服务。
 	uncertainNotifications *notificationsapp.Service
 	// notificationChannels 是通知渠道 CRUD 与账号绑定应用服务。
@@ -258,9 +256,6 @@ func (services *Services) LifecycleComponents() []lifecycleapp.NamedComponent {
 	}
 	// components 保存按应用依赖登记的 worker 生命周期组件。
 	components := make([]lifecycleapp.NamedComponent, 0, 3)
-	if services.batchMessages != nil {
-		components = append(components, lifecycleapp.NamedComponent{Name: "batch-messages", Component: lifecycleapp.FuncComponent{StartFunc: services.batchMessages.Start, CloseFunc: services.batchMessages.Close}})
-	}
 	if services.orderRefreshJobs != nil {
 		// service 保存订单刷新恢复与 worker 生命周期应用服务。
 		service := services.orderRefreshJobs
@@ -291,6 +286,17 @@ func (services *Services) LifecycleComponents() []lifecycleapp.NamedComponent {
 			Component: lifecycleapp.FuncComponent{
 				StartFunc: coordinator.Start,
 				CloseFunc: coordinator.Close,
+			},
+		})
+	}
+	if services.batchMessage != nil {
+		// service 保存批量消息发送 worker 生命周期应用服务；关闭时取消全部运行中批次并等待收束。
+		service := services.batchMessage
+		components = append(components, lifecycleapp.NamedComponent{
+			Name: "batch-message-workers",
+			Component: lifecycleapp.FuncComponent{
+				StartFunc: service.Start,
+				CloseFunc: service.Close,
 			},
 		})
 	}
@@ -342,8 +348,6 @@ type AccountLogin interface {
 
 // TransportPorts 是组合层向 transport 投影层交付的只读应用服务快照。
 type TransportPorts struct {
-	// BatchMessages 提供通知任务 transport 能力。
-	BatchMessages               *chatapp.BatchService
 	Orders                      *orderapp.ServiceSet
 	OrderRefreshJobs            *orderapp.RefreshJobService
 	ItemSinglePublish           *itemapp.Service
@@ -358,7 +362,6 @@ type TransportPorts struct {
 	ItemCatalog                 *itemapp.CatalogService
 	ItemCatalogMutation         *itemapp.CatalogMutationService
 	ItemAISettings              *itemapp.ItemAISettingsService
-	BuyerAISettings             *chatapp.BuyerAISettingsService
 	AccountLogin                AccountLogin
 	QRLogin                     adapter.QRLoginService
 	PlatformCredentials         *accountapp.PlatformCredentialService
@@ -374,14 +377,16 @@ type TransportPorts struct {
 	AccountSummaries            *accountapp.SummaryService
 	AccountTasks                *automationapp.Service
 	Chat                        *chatapp.Service
-	UncertainNotifications      *notificationsapp.Service
-	NotificationChannels        *notificationsapp.ChannelService
-	Analytics                   *analyticsapp.Service
-	AutomationIssues            *automationapp.IssueService
-	AutomationAudit             *automationapp.AuditService
-	AutomationRules             *automationapp.RuleService
-	DeliveryTemplates           *deliveryapp.Service
-	Cards                       *cardsapp.Service
+	// BatchMessage 是批量消息应用服务。
+	BatchMessage           *chatapp.BatchMessageService
+	UncertainNotifications *notificationsapp.Service
+	NotificationChannels   *notificationsapp.ChannelService
+	Analytics              *analyticsapp.Service
+	AutomationIssues       *automationapp.IssueService
+	AutomationAudit        *automationapp.AuditService
+	AutomationRules        *automationapp.RuleService
+	DeliveryTemplates      *deliveryapp.Service
+	Cards                  *cardsapp.Service
 	// APICardTester 是卡券 API 测试请求应用端口。
 	APICardTester          cardsapp.APIRequestTester
 	PublishAutomationRules *automationapp.PublishRuleService
@@ -408,11 +413,12 @@ func (services *Services) TransportPorts() TransportPorts {
 		ItemBatchPreview: services.itemBatchPreview, ItemBatchManagement: services.itemBatchManagement,
 		ItemCategoryRecommendation: services.itemCategoryRecommendation, ItemBatchPreviewPersistence: services.itemBatchPreviewPersistence,
 		ItemBatchLocalPublish: services.itemBatchLocalPublish, ItemSync: services.itemSync, ItemCatalog: services.itemCatalog,
-		ItemCatalogMutation: services.itemCatalogMutation, ItemAISettings: services.itemAISettings, BuyerAISettings: services.buyerAISettings, BatchMessages: services.batchMessages, AccountLogin: services.accountLogin, QRLogin: services.qrLogin,
+		ItemCatalogMutation: services.itemCatalogMutation, ItemAISettings: services.itemAISettings, AccountLogin: services.accountLogin, QRLogin: services.qrLogin,
 		PlatformCredentials: services.platformCredentials, Authentication: services.authentication, LoginAudit: services.loginAudit,
 		PasswordLogin: services.passwordLogin, AccountDelete: services.accountDelete, AccountProfile: services.accountProfile,
 		AccountLongLogin: services.accountLongLogin, CredentialVerification: services.credentialVerification, AccountSettings: services.accountSettings, AccountRuntime: services.accountRuntime,
 		AccountSummaries: services.accountSummaries, AccountTasks: services.accountTasks, Chat: services.chat,
+		BatchMessage:           services.batchMessage,
 		UncertainNotifications: services.uncertainNotifications, NotificationChannels: services.notificationChannels,
 		Analytics: services.analytics, AutomationIssues: services.automationIssues, AutomationAudit: services.automationAudit, AutomationRules: services.automationRules, DeliveryTemplates: services.deliveryTemplates,
 		Cards: services.cards, APICardTester: services.apiCardTester, PublishAutomationRules: services.publishAutomationRules, DefaultReplies: services.defaultReplies, ItemGreetings: services.itemGreetings, AgentReplies: services.agentReplies, Library: services.library,
@@ -462,10 +468,19 @@ func New(dependencies Dependencies) (*Services, error) {
 	if loginServicesErr != nil {
 		return nil, loginServicesErr
 	}
-	// accountSettings、accountSummaries、accountSettingsErr 分别是账号设置、账号摘要应用服务及其组合期错误。
-	accountSettings, accountSummaries, accountSettingsErr := buildAccountSettingsServices(dependencies)
+	// settingsRuntime 将运行时启停绑定到协调器 Context，避免把请求 Context 错误当成账号实例生命周期。
+	settingsRuntime := accountapp.SettingsRuntime(settingsRuntimeTransport{manager: dependencies.Manager, lifecycleContext: dependencies.LifecycleContext})
+	// accountSettings、accountSettingsErr 保存账号设置应用服务及其装配错误。
+	accountSettings, accountSettingsErr := accountapp.NewSettingsService(dependencies.AccountDependencies.NewAccountSettingsRepository(), settingsRuntime)
 	if accountSettingsErr != nil {
-		return nil, accountSettingsErr
+		return nil, fmt.Errorf("构造账号设置服务失败: %w", accountSettingsErr)
+	}
+	// accountSummaryRepository 保存普通用户与管理员共用的摘要查询适配器。
+	accountSummaryRepository := dependencies.AccountDependencies.NewAccountSummaryRepository()
+	// accountSummaries、accountSummariesErr 保存账号摘要应用服务及其装配错误。
+	accountSummaries, accountSummariesErr := accountapp.NewSummaryService(accountSummaryRepository, accountSummaryRepository)
+	if accountSummariesErr != nil {
+		return nil, fmt.Errorf("构造账号摘要服务失败: %w", accountSummariesErr)
 	}
 	// credentialWake 负责将凭证恢复后的任务唤醒写入收口到适配器。
 	// automationDependencies 提供自动化、默认回复和关键词用例的显式适配器工厂。
@@ -505,32 +520,16 @@ func New(dependencies Dependencies) (*Services, error) {
 	if batchServicesErr != nil {
 		return nil, batchServicesErr
 	}
-	// accountLoginCreate 是手动 Cookie 登录应用服务的构造结果。
-	accountLoginCreate, accountLoginCreateErr := accountapp.NewLoginService(loginLifecycle)
-	if accountLoginCreateErr != nil {
-		return nil, fmt.Errorf("构造账号登录创建服务失败: %w", accountLoginCreateErr)
+	// loginApplications、loginApplicationsErr 分别是账号登录入口用例集合及其组合期错误。
+	loginApplications, loginApplicationsErr := buildAccountLoginApplications(dependencies, loginLifecycle)
+	if loginApplicationsErr != nil {
+		return nil, loginApplicationsErr
 	}
-	// accountQRLogin、accountQRLoginErr 分别是扫码成功凭证持久化应用服务及其装配错误。
-	accountQRLogin, accountQRLoginErr := accountapp.NewQRLoginService(dependencies.AccountDependencies.NewQRLoginRepository(), loginLifecycle)
-	if accountQRLoginErr != nil {
-		return nil, fmt.Errorf("构造扫码登录服务失败: %w", accountQRLoginErr)
-	}
-	// qrSessionRegistry 将扫码会话所有权、过期回收和幂等结果放在应用边界内。
-	qrSessionRegistry := accountapp.NewQRLoginSessionRegistry()
 	// catalogServices、libraryService、catalogErr 分别是商品目录服务集合、本地资源库服务及其组合期错误。
 	catalogServices, libraryService, catalogErr := buildCatalogAndLibrary(dependencies, sessionRecovery, batchServices.preview)
 	if catalogErr != nil {
 		return nil, catalogErr
 	}
-	// buyerAISettings、buyerAISettingsErr 分别是买家级 AI 配置应用服务及其组合期错误。
-	buyerAISettings, buyerAISettingsErr := buildBuyerAISettings(dependencies)
-	if buyerAISettingsErr != nil {
-		return nil, buyerAISettingsErr
-	}
-	// chatService 复用既有聊天发送与投递记录服务。
-	chatService := buildChatApplication(dependencies)
-	// batchMessages 以独立任务仓储装配串行 worker。
-	batchMessages := chatapp.NewBatchService(dependencies.ChatDependencies.NewBatchRepository(), adapter.BackgroundBatchSender{Service: chatService})
 	// services 是完成构造后只读注入 Server 的应用服务集合。
 	services := &Services{
 		library:                     libraryService,
@@ -558,9 +557,7 @@ func New(dependencies Dependencies) (*Services, error) {
 		itemCatalog:            catalogServices.catalog,
 		itemCatalogMutation:    catalogServices.mutation,
 		itemAISettings:         catalogServices.aiSettings,
-		buyerAISettings:        buyerAISettings,
-		batchMessages:          batchMessages,
-		accountLogin:           &accountLoginService{cookieWriterFactory: cookieWriterFactory, cookieUpdaterFactory: cookieUpdaterFactory, sessionPort: accountRepository, createApplication: accountLoginCreate, qrApplication: accountQRLogin, qrSessions: qrSessionRegistry},
+		accountLogin:           &accountLoginService{cookieWriterFactory: cookieWriterFactory, cookieUpdaterFactory: cookieUpdaterFactory, sessionPort: accountRepository, createApplication: loginApplications.create, qrApplication: loginApplications.qr, qrSessions: loginApplications.qrSessions},
 		loginAudit:             loginAudit,
 		passwordLogin:          accountapp.NewPasswordLoginService(),
 		accountDelete:          accountDelete,
@@ -572,7 +569,7 @@ func New(dependencies Dependencies) (*Services, error) {
 		accountSummaries:       accountSummaries,
 		accountTasks:           dependencies.TransportApplications.AccountTasks,
 		credentialWake:         credentialWake,
-		chat:                   chatService,
+		chat:                   buildChatApplication(dependencies),
 		uncertainNotifications: dependencies.TransportApplications.UncertainNotifications,
 		notificationChannels:   dependencies.TransportApplications.NotificationChannels,
 		analytics:              dependencies.TransportApplications.Analytics,
@@ -597,6 +594,10 @@ func New(dependencies Dependencies) (*Services, error) {
 		return nil, authenticationErr
 	}
 	services.authentication = authentication
+	// batchMessageErr 是批量消息服务挂载失败原因。
+	if batchMessageErr := attachBatchMessage(services, dependencies); batchMessageErr != nil {
+		return nil, batchMessageErr
+	}
 	return services, nil
 }
 

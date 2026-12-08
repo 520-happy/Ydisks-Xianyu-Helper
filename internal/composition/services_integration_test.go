@@ -116,7 +116,7 @@ func TestNewAssemblesServicesAndExposesTransportPorts(t *testing.T) {
 	ports := withChat.services.TransportPorts()
 	if ports.Orders == nil || ports.OrderRefreshJobs == nil || ports.ItemSinglePublish == nil || ports.ItemBatchPreview == nil ||
 		ports.ItemBatchManagement == nil || ports.ItemSync == nil || ports.ItemCatalog == nil || ports.AccountLogin == nil ||
-		ports.Authentication == nil || ports.AccountSettings == nil || ports.Chat == nil || ports.Cards == nil || ports.Settings == nil || ports.Admin == nil {
+		ports.Authentication == nil || ports.AccountSettings == nil || ports.Chat == nil || ports.BatchMessage == nil || ports.Cards == nil || ports.Settings == nil || ports.Admin == nil {
 		t.Fatalf("端口未全部装配: %+v", ports)
 	}
 	// components 是登记的生命周期组件。
@@ -127,7 +127,7 @@ func TestNewAssemblesServicesAndExposesTransportPorts(t *testing.T) {
 	for _, component := range components {
 		names = append(names, component.Name)
 	}
-	if strings.Join(names, ",") != "batch-messages,order-refresh-recovery,publish-batch-workers,order-reconciliation-recovery" {
+	if strings.Join(names, ",") != "order-refresh-recovery,publish-batch-workers,order-reconciliation-recovery,batch-message-workers" {
 		t.Fatalf("names=%v", names)
 	}
 	// withoutChat 覆盖组合根现场创建聊天应用的兼容分支。

@@ -10,6 +10,7 @@
 - [Orders](Orders) · [订单管理](订单管理.zh-CN)
 - [Delivery Templates](Delivery-Templates) · [发货模板](发货模板.zh-CN)
 - [Chat and Account Automation](Chat-and-Account-Automation) · [在线聊天与账号自动任务](在线聊天与账号自动任务.zh-CN)
+- [Batch Messaging](Batch-Messaging) · [批量发消息](批量发消息.zh-CN)
 - [Bulk Listing](Bulk-Listing) · [批量铺货](批量铺货.zh-CN)
 - [Automated Delivery and Replies](Automated-Delivery-and-Replies) · [自动化发货与回复](自动化发货与回复.zh-CN)
 - [AI, Notifications and Operations](AI-Notifications-and-Operations) · [AI、通知与运维](AI、通知与运维.zh-CN)

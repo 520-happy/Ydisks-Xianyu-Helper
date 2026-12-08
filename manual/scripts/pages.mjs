@@ -23,6 +23,7 @@ export const groups = [
   { zh: '沟通与经营', en: 'Chat & Operations', pages: [
     ['dashboard', '仪表盘.zh-CN', 'Dashboard', '仪表盘', 'Dashboard'],
     ['chat', '在线聊天与账号自动任务.zh-CN', 'Chat-and-Account-Automation', '在线聊天与账号自动任务', 'Chat and Account Automation'],
+    ['batch-message', '批量发消息.zh-CN', 'Batch-Messaging', '批量发消息', 'Batch Messaging'],
     ['sales', '销售统计.zh-CN', 'Sales-Statistics', '销售统计', 'Sales Statistics'],
     ['logs', '运行日志.zh-CN', 'Runtime-Logs', '运行日志', 'Runtime Logs'],
   ] },

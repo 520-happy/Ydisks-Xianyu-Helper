@@ -448,12 +448,19 @@ func deleteCookieTx(ctx context.Context, tx *sql.Tx, cookieID string) error {
 	_, err := tx.ExecContext(ctx, `DELETE FROM keywords WHERE cookie_id=?`, cookieID); err != nil {
 		return err
 	}
+	// 必须先显式删除批量消息收件人：MySQL 由 SQL 层处理外键时（上游缺陷 #121367），从账号级联到批次的删除
+	// 只会清理第一个批次的收件人，其余成为孤儿并继续引用已删批次。先删收件人，再删批次。
+	// err 保存删除批量消息收件人的错误。
+	if _, err := tx.ExecContext(ctx, `DELETE FROM batch_message_recipients WHERE batch_id IN (SELECT id FROM batch_messages WHERE cookie_id=?)`, cookieID); err != nil {
+		return err
+	}
 	// table 表示当前遍历过程中的table
 	for _, table := range []string{
 		"item_replay",
 		"item_greeting_records",
 		"item_greeting_rule_items",
 		"item_greeting_rules",
+		"batch_messages",
 		"scheduled_cookies_refresh_log",
 		"scheduled_login_renew_log",
 		"scheduled_api_cookie_renew_log",

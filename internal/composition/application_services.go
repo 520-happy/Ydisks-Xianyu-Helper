@@ -91,6 +91,8 @@ type Services struct {
 	itemAISettings *itemapp.ItemAISettingsService
 	// buyerAISettings 是买家级 AI 配置应用服务。
 	buyerAISettings *chatapp.BuyerAISettingsService
+	// batchMessages 拥有通知任务持久化与串行发送生命周期。
+	batchMessages *chatapp.BatchService
 	// accountLogin 是账号登录应用服务。
 	accountLogin *accountLoginService
 	// authentication 是用户会话、密码校验和登录凭据应用服务。
@@ -256,6 +258,9 @@ func (services *Services) LifecycleComponents() []lifecycleapp.NamedComponent {
 	}
 	// components 保存按应用依赖登记的 worker 生命周期组件。
 	components := make([]lifecycleapp.NamedComponent, 0, 3)
+	if services.batchMessages != nil {
+		components = append(components, lifecycleapp.NamedComponent{Name: "batch-messages", Component: lifecycleapp.FuncComponent{StartFunc: services.batchMessages.Start, CloseFunc: services.batchMessages.Close}})
+	}
 	if services.orderRefreshJobs != nil {
 		// service 保存订单刷新恢复与 worker 生命周期应用服务。
 		service := services.orderRefreshJobs
@@ -337,6 +342,8 @@ type AccountLogin interface {
 
 // TransportPorts 是组合层向 transport 投影层交付的只读应用服务快照。
 type TransportPorts struct {
+	// BatchMessages 提供通知任务 transport 能力。
+	BatchMessages               *chatapp.BatchService
 	Orders                      *orderapp.ServiceSet
 	OrderRefreshJobs            *orderapp.RefreshJobService
 	ItemSinglePublish           *itemapp.Service
@@ -401,7 +408,7 @@ func (services *Services) TransportPorts() TransportPorts {
 		ItemBatchPreview: services.itemBatchPreview, ItemBatchManagement: services.itemBatchManagement,
 		ItemCategoryRecommendation: services.itemCategoryRecommendation, ItemBatchPreviewPersistence: services.itemBatchPreviewPersistence,
 		ItemBatchLocalPublish: services.itemBatchLocalPublish, ItemSync: services.itemSync, ItemCatalog: services.itemCatalog,
-		ItemCatalogMutation: services.itemCatalogMutation, ItemAISettings: services.itemAISettings, BuyerAISettings: services.buyerAISettings, AccountLogin: services.accountLogin, QRLogin: services.qrLogin,
+		ItemCatalogMutation: services.itemCatalogMutation, ItemAISettings: services.itemAISettings, BuyerAISettings: services.buyerAISettings, BatchMessages: services.batchMessages, AccountLogin: services.accountLogin, QRLogin: services.qrLogin,
 		PlatformCredentials: services.platformCredentials, Authentication: services.authentication, LoginAudit: services.loginAudit,
 		PasswordLogin: services.passwordLogin, AccountDelete: services.accountDelete, AccountProfile: services.accountProfile,
 		AccountLongLogin: services.accountLongLogin, CredentialVerification: services.credentialVerification, AccountSettings: services.accountSettings, AccountRuntime: services.accountRuntime,
@@ -520,6 +527,10 @@ func New(dependencies Dependencies) (*Services, error) {
 	if buyerAISettingsErr != nil {
 		return nil, buyerAISettingsErr
 	}
+	// chatService 复用既有聊天发送与投递记录服务。
+	chatService := buildChatApplication(dependencies)
+	// batchMessages 以独立任务仓储装配串行 worker。
+	batchMessages := chatapp.NewBatchService(dependencies.ChatDependencies.NewBatchRepository(), adapter.BackgroundBatchSender{Service: chatService})
 	// services 是完成构造后只读注入 Server 的应用服务集合。
 	services := &Services{
 		library:                     libraryService,
@@ -548,6 +559,7 @@ func New(dependencies Dependencies) (*Services, error) {
 		itemCatalogMutation:    catalogServices.mutation,
 		itemAISettings:         catalogServices.aiSettings,
 		buyerAISettings:        buyerAISettings,
+		batchMessages:          batchMessages,
 		accountLogin:           &accountLoginService{cookieWriterFactory: cookieWriterFactory, cookieUpdaterFactory: cookieUpdaterFactory, sessionPort: accountRepository, createApplication: accountLoginCreate, qrApplication: accountQRLogin, qrSessions: qrSessionRegistry},
 		loginAudit:             loginAudit,
 		passwordLogin:          accountapp.NewPasswordLoginService(),
@@ -560,7 +572,7 @@ func New(dependencies Dependencies) (*Services, error) {
 		accountSummaries:       accountSummaries,
 		accountTasks:           dependencies.TransportApplications.AccountTasks,
 		credentialWake:         credentialWake,
-		chat:                   buildChatApplication(dependencies),
+		chat:                   chatService,
 		uncertainNotifications: dependencies.TransportApplications.UncertainNotifications,
 		notificationChannels:   dependencies.TransportApplications.NotificationChannels,
 		analytics:              dependencies.TransportApplications.Analytics,

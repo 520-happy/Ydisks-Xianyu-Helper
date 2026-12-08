@@ -16,6 +16,8 @@ vi.mock('../api', /* buyerAIListApiMockFactory 提供买家列表页面 API 替�
   updateBuyerAISettings: buyerAIListMocks.updateBuyerAISettings,
 }));
 
+vi.mock('../components/BatchMessagePanel', /* 通知面板由独立行为测试验证，原买家开关测试保持隔离。 */ () => ({ BatchMessagePanel: /* 原开关测试无需加载通知面板副作用。 */ () => null }));
+
 import { BuyerAIList } from './BuyerAIList';
 
 // buyerAccounts 是买家列表页面测试使用的两个账号摘要。

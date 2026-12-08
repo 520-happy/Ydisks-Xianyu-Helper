@@ -1,3 +1,4 @@
+import { BatchMessagePanel } from '../components/BatchMessagePanel';
 import { Bot,BotOff,Loader2,RefreshCw,User } from 'lucide-react';
 import React,{ useCallback,useEffect,useRef,useState } from 'react';
 import { formatLocalDateTime } from '../../../../dateTime';
@@ -148,6 +149,8 @@ export const BuyerAIList: React.FC = () => {
           </select>
         </div>
       </div>
+
+      {selectedAccount && <BatchMessagePanel key={selectedAccount} account={selectedAccount} />}
 
       {errorMessage && (
         <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">

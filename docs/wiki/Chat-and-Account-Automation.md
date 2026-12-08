@@ -95,3 +95,13 @@ The review copy is decided before the first message of each run is sent. If the 
 - **Quick replies:** saved per account (up to 50). Click one in the chat side panel to send it through the normal reliable-send path; your unsent draft is kept. Add text or image quick replies, or delete them, from the same panel (deleting asks for confirmation).
 - **Buyer notes:** when chatting with a confirmed buyer, the chat header shows the note (or "Add user note"). Click it to open a dialog to read and edit the full note (up to 2000 characters). The entry is hidden when the other party is a seller.
 - **Unread alert:** a global unread indicator and browser-title flashing notify you of new messages; browser notifications play a sound by default, switchable via "New-message browser notification sound" under System Settings → Basic Settings (this browser only).
+
+## Buyer after-sales and transaction notifications
+
+Open **Buyer AI settings**, select an account, and use the batch notification panel. It reads only the latest 500 locally visible conversations with confirmed seller/buyer roles. Filter by buyer name or ID, product ID, and last-message dates. Targets are deduplicated by buyer ID within the account; narrow the filters to 1–100 buyers. The message is literal text, limited to 1,000 characters.
+
+Generate a preview, review every recipient and the frozen text, then explicitly confirm that task. Editing the input after preview does not change the task. Only one unfinished task is allowed per account. Cancel an unwanted draft before generating another preview.
+
+Tasks and per-buyer results are stored in the database. The server continues when the page closes. Sending is serial, with at least 30 seconds between starts for the same account, including different tasks; any MTOP requests retain background pacing. Each worker step sends at most one message per account. Pause and cancel prevent subsequent claims; an already started send can finish and its result remains recorded.
+
+Any send error, uncertain result, or target disappearance stops the task for manual review. No automatic retry is provided. A persisted `sending` record after interruption is never replayed; after its safety window (90 seconds from claim), it becomes `needs_review`. Check the existing chat history and message key before cancelling or creating another task. Cancellation cannot retract messages. Waiting, active, paused, completed, cancelled and review-needed task records remain available. The panel requires a browser login and account ownership; API access tokens do not gain a new bulk-send permission.

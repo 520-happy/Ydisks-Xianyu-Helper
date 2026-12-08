@@ -30,6 +30,8 @@ func (s *Server) mountVersionedChatTaskRoutes(r chi.Router) {
 		r.Put("/api/v1/chat/buyer-notes/{buyer_id}", s.saveChatBuyerNote)
 
 		r.Get("/api/v1/buyers/{cookie_id}", s.listBuyers)
+		r.Get("/api/v1/buyers/{cookie_id}/batch-messages", s.batchMessages)
+		r.Post("/api/v1/buyers/{cookie_id}/batch-messages", s.batchMessages)
 		r.Get("/api/v1/buyers/{cookie_id}/{buyer_id}/ai-settings", s.getBuyerAISettings)
 		r.Put("/api/v1/buyers/{cookie_id}/{buyer_id}/ai-settings", s.updateBuyerAISettings)
 

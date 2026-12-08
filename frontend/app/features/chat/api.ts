@@ -288,3 +288,31 @@ export const markChatRead = async (accountId: string, chatId: string, messageIDs
     body: { account_id: accountId, chat_id: chatId, message_ids: messageIDs.map(/* receipt 是当前待序列化的平台已读回执。 */ receipt => ({ messageId: receipt.messageId, sessionId: receipt.sessionId, cid: receipt.cid, conversationType: receipt.conversationType })) },
     signal,
   }), options);
+
+/** BatchInput 是面板草稿和显式控制命令。 */
+export interface BatchInput {
+ /** action 是用户主动触发的操作。 */
+ action: 'preview' | 'confirm' | 'pause' | 'resume' | 'cancel';
+ /** id 绑定已预览的服务端任务快照。 */
+ id?: string;
+ /** text 是通知正文。 */
+ text?: string;
+ /** search 是买家昵称或标识过滤。 */
+ search?: string;
+ /** item_id 限定商品。 */
+ item_id?: string;
+ /** since 和 until 使用 Unix 毫秒。 */
+ since?: number;
+ /** until 是最近消息截止时间。 */
+ until?: number;
+}
+/** getBatch 读取指定账号的本地任务；signal 允许页面卸载时取消。 */
+export const getBatch = (account: string, signal?: AbortSignal) => runContractRequest(
+ /* requestSignal 继承页面取消与请求超时控制。 */ requestSignal => contractClient.GET('/api/v1/buyers/{cookie_id}/batch-messages', { params: { path: { cookie_id: account } }, signal: requestSignal }), { signal },
+);
+/** changeBatch 保存预览或操作已预览的任务；失败不会由客户端自动重放。 */
+export const changeBatch = (account: string, input: BatchInput, signal?: AbortSignal) => runContractRequest(
+ /* requestSignal 控制单次任务请求生命周期。 */ requestSignal => contractClient.POST('/api/v1/buyers/{cookie_id}/batch-messages', { params: { path: { cookie_id: account } }, body: input, signal: requestSignal }), { signal },
+);
+/** BatchView 是契约 adapter 对页面暴露的任务视图。 */
+export type BatchView = Awaited<ReturnType<typeof getBatch>>;

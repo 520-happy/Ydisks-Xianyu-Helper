@@ -27,7 +27,7 @@ func TestSkillDocumentedAPIsAreAllowed(t *testing.T) {
 	// current 是正在解析的路径。
 	current := ""
 	// line 是契约的一行。
-	for _, line := range strings.Split(string(specification), "\n") {
+	for _, line := range strings.Split(strings.ReplaceAll(string(specification), "\r\n", "\n"), "\n") {
 		if strings.HasPrefix(line, `  "/`) || strings.HasPrefix(line, "  /") {
 			current = pathParameter.ReplaceAllString(strings.Trim(line, ` ":`), "{}")
 		} else if strings.HasPrefix(line, "    ") && !strings.HasPrefix(line, "     ") {
@@ -35,7 +35,7 @@ func TestSkillDocumentedAPIsAreAllowed(t *testing.T) {
 		}
 	}
 	// rows 是 Skill 接口表。
-	rows := skillAPIRow.FindAllStringSubmatch(string(document), -1)
+	rows := skillAPIRow.FindAllStringSubmatch(strings.ReplaceAll(string(document), "\r\n", "\n"), -1)
 	if len(rows) == 0 {
 		t.Fatal("命令参考缺少接口表")
 	}

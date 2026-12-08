@@ -44,6 +44,7 @@ describe('useAutomationAuditLog', /* 当前回调验证规则日志 Hook 的加�
   test('首次加载带账号，筛选与翻页都会重新查询并重置页码', async () => {
     listMock.mockResolvedValue(pageOf('A'));
     // result 是 Hook 的当前渲染结果引用。
+    // result 暴露规则日志 Hook 状态，用于验证加载和操作结果。
     const { result } = renderHook(/* hookFactory 创建规则日志 Hook。 */ () => useAutomationAuditLog('acc-1'));
     expect(result.current.loading).toBe(true);
     await waitFor(/* 等待首次加载结束。 */ () => expect(result.current.loading).toBe(false));
@@ -65,6 +66,7 @@ describe('useAutomationAuditLog', /* 当前回调验证规则日志 Hook 的加�
   // 用例：加载失败展示错误，重试成功后清除错误；非 Error 失败使用兜底文案。
   test('加载失败展示错误，重试成功后清除错误', async () => {
     listMock.mockRejectedValueOnce(new Error('服务暂不可用')).mockResolvedValueOnce(pageOf('B'));
+    // result 暴露规则日志 Hook 状态，用于验证加载和操作结果。
     const { result } = renderHook(/* hookFactory 创建规则日志 Hook。 */ () => useAutomationAuditLog(''));
     await waitFor(/* 等待失败状态。 */ () => expect(result.current.error).toBe('服务暂不可用'));
     expect(result.current.loading).toBe(false);
@@ -111,6 +113,7 @@ describe('useAutomationAuditLog', /* 当前回调验证规则日志 Hook 的加�
     const first = deferred<AutomationAuditPage>();
     listMock.mockReturnValueOnce(first.promise).mockResolvedValueOnce(pageOf('OK'));
     // result 是 Hook 渲染结果。
+    // result 暴露规则日志 Hook 状态，用于验证加载和操作结果。
     const { result } = renderHook(/* hookFactory 创建规则日志 Hook。 */ () => useAutomationAuditLog(''));
     act(/* 切换筛选触发第二次请求。 */ () => { result.current.setStatus('queued'); });
     await waitFor(/* 等待新结果展示。 */ () => expect(result.current.page?.events[0].summary).toBe('OK'));
@@ -121,6 +124,7 @@ describe('useAutomationAuditLog', /* 当前回调验证规则日志 Hook 的加�
   // 用例：开启自动刷新后按间隔重新查询，关闭后停止。
   test('开启自动刷新后按间隔重新查询，关闭后停止', /* 当前回调断言自动刷新的开启与关闭。 */ async () => {
     listMock.mockResolvedValue(pageOf('T'));
+    // result 暴露规则日志 Hook 状态，用于验证加载和操作结果。
     const { result } = renderHook(/* hookFactory 创建规则日志 Hook。 */ () => useAutomationAuditLog(''));
     await waitFor(/* 等待首次加载。 */ () => expect(result.current.loading).toBe(false));
     vi.useFakeTimers();
@@ -177,6 +181,7 @@ describe('useDeliveredCardsReveal', /* 当前回调验证已发卡密默认遮�
   test('默认不读取，reveal 后展示，hide 立即清空', async () => {
     cardsMock.mockResolvedValue([{ id: 1, cardName: '组A', content: 'SECRET', deliveredAtMs: 1 }]);
     // result 是 Hook 渲染结果。
+    // result 暴露规则日志 Hook 状态，用于验证加载和操作结果。
     const { result } = renderHook(/* hookFactory 创建按需查看 Hook。 */ () => useDeliveredCardsReveal('o1'));
     expect(result.current.cards).toBeNull();
     expect(cardsMock).not.toHaveBeenCalled();

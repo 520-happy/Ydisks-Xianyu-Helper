@@ -6,6 +6,121 @@ info:
 servers:
   - url: /
 paths:
+  /api/v1/buyers/{cookie_id}/batch-messages:
+    parameters:
+      - {name: cookie_id, in: path, required: true, schema: {type: string}}
+    get:
+      operationId: getBuyerBatchMessages
+      summary: 买家售后交易通知任务
+      security: [{cookieAuth: []}]
+      responses:
+        '200':
+          description: 通知任务响应
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchMessageResponse'
+        '400':
+          description: 通知任务响应
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 通知任务响应
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 通知任务响应
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 账号不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 通知任务响应
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: 通知任务响应
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: 通知任务响应
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      operationId: postBuyerBatchMessages
+      summary: 买家售后交易通知任务
+      security: [{cookieAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchMessageRequest'
+      responses:
+        '200':
+          description: 通知任务响应
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchMessageResponse'
+        '400':
+          description: 通知任务响应
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 通知任务响应
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: 通知任务响应
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 账号不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 通知任务响应
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: 通知任务响应
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: 通知任务响应
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   "/api/v1/access-tokens":
     get:
       operationId: getApiV1AccessTokens
@@ -9597,6 +9712,48 @@ components:
       scheme: bearer
       bearerFormat: Ydisks API Token
   schemas:
+    BatchMessageRequest:
+      type: object
+      required: [action]
+      properties:
+        action: {type: string, enum: [preview, confirm, pause, resume, cancel]}
+        id: {type: string}
+        text: {type: string, maxLength: 1000}
+        search: {type: string}
+        item_id: {type: string}
+        since: {type: integer, format: int64}
+        until: {type: integer, format: int64}
+    BatchMessageResponse:
+      type: object
+      required: [tasks, next_at]
+      properties:
+        next_at: {type: integer, format: int64}
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/BatchMessageTask'
+    BatchMessageTask:
+      type: object
+      required: [id, text, status, created_at, recipients]
+      properties:
+        id: {type: string}
+        text: {type: string}
+        status: {type: string}
+        created_at: {type: integer, format: int64}
+        recipients:
+          type: array
+          items:
+            $ref: '#/components/schemas/BatchMessageRecipient'
+    BatchMessageRecipient:
+      type: object
+      required: [buyer_id, name, chat_id, item_id, status, message_key]
+      properties:
+        buyer_id: {type: string}
+        name: {type: string}
+        chat_id: {type: string}
+        item_id: {type: string}
+        status: {type: string}
+        message_key: {type: string}
     ApiResponse:
       type: object
       required: [success]

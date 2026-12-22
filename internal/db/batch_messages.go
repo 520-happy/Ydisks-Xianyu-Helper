@@ -361,8 +361,8 @@ func (b *BatchMessages) FindSession(ctx context.Context, cookieID, buyerID, item
 	// row 是买家最新可见会话的查询行。
 	row := b.DB.QueryRowContext(ctx,
 		`SELECT chat_id, COALESCE(buyer_name,'') FROM chat_sessions
-		 WHERE cookie_id=? AND buyer_id=? AND is_visible=1
-		 ORDER BY last_message_at DESC, chat_id DESC LIMIT 1`, cookieID, buyerID)
+		 WHERE cookie_id=? AND buyer_id=? AND is_visible=?
+		 ORDER BY last_message_at DESC, chat_id DESC LIMIT 1`, cookieID, buyerID, true)
 	// scanErr 是会话查询失败原因；无行表示该买家无可见会话。
 	scanErr := row.Scan(&chatID, &buyerName)
 	if scanErr != nil {
@@ -379,8 +379,8 @@ func (b *BatchMessages) findSessionByItem(ctx context.Context, cookieID, buyerID
 	// row 是商品匹配会话的查询行。
 	row := b.DB.QueryRowContext(ctx,
 		`SELECT chat_id, COALESCE(buyer_name,'') FROM chat_sessions
-		 WHERE cookie_id=? AND buyer_id=? AND item_id=? AND is_visible=1
-		 ORDER BY last_message_at DESC, chat_id DESC LIMIT 1`, cookieID, buyerID, itemID)
+		 WHERE cookie_id=? AND buyer_id=? AND item_id=? AND is_visible=?
+		 ORDER BY last_message_at DESC, chat_id DESC LIMIT 1`, cookieID, buyerID, itemID, true)
 	// scanErr 是会话查询失败原因；无行表示该商品上无会话。
 	scanErr := row.Scan(&chatID, &buyerName)
 	if scanErr != nil {
@@ -400,7 +400,7 @@ func (b *BatchMessages) ListBuyers(ctx context.Context, cookieID string) ([]Batc
 	// rows 是买家会话查询结果（每买家取最新会话，Go 侧按买家去重）。
 	rows, err := b.DB.QueryContext(ctx,
 		`SELECT buyer_id, COALESCE(buyer_name,''), chat_id, last_message_at FROM chat_sessions
-		 WHERE cookie_id=? AND is_visible=1 AND buyer_id<>'' ORDER BY last_message_at DESC, chat_id DESC`, cookieID)
+		 WHERE cookie_id=? AND is_visible=? AND buyer_id<>'' ORDER BY last_message_at DESC, chat_id DESC`, cookieID, true)
 	if err != nil {
 		return nil, err
 	}

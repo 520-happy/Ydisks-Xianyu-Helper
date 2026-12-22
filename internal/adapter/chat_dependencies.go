@@ -28,3 +28,8 @@ func (d *ChatDependencies) NewChatSendingApplication(service *chat.Service, mana
 	}
 	return NewChatSendingApplication(service, d.store, manager, client)
 }
+
+// NewBatchMessageRepository 创建批量消息应用端口的数据库适配器。
+func (d *ChatDependencies) NewBatchMessageRepository() *BatchMessageRepository {
+	return NewBatchMessageRepository(d)
+}

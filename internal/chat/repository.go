@@ -74,6 +74,11 @@ func (r storeRepository) UpsertSession(ctx context.Context, session db.ChatSessi
 	return r.store.Chats.UpsertSession(ctx, session)
 }
 
+// ListSiblingSessionsByChatID 委托同主兄弟账号会话查询，供串号认领拦截使用。
+func (r storeRepository) ListSiblingSessionsByChatID(ctx context.Context, accountID, chatID string) ([]db.ChatSession, error) {
+	return r.store.Chats.ListSiblingSessionsByChatID(ctx, accountID, chatID)
+}
+
 // ItemExists 使用本地商品表判断账号是否拥有指定商品，不读取或解密账号凭证。
 func (r storeRepository) ItemExists(ctx context.Context, accountID, itemID string) (bool, error) {
 	// row、err 是本地有效商品记录及查询结果。
@@ -99,9 +104,14 @@ func (r storeRepository) SyncSessionSummary(ctx context.Context, cookieID, chatI
 	return r.store.Chats.SyncSessionSummary(ctx, cookieID, chatID, summary, sentAt, observedModifyAt, unread)
 }
 
-// SaveMessage 委托聊天消息幂等保存。
+// SaveMessage 委托聊天消息幂等保存；首次插入的卖家方向文本另镜像进 AI 对话历史（本地补丁）。
 func (r storeRepository) SaveMessage(ctx context.Context, session db.ChatSession, message db.ChatMessage, unread bool) (*db.ChatMessage, bool, error) {
-	return r.store.Chats.SaveMessage(ctx, session, message, unread)
+	// stored、inserted、err 分别是落库消息、是否首次插入与保存错误。
+	stored, inserted, err := r.store.Chats.SaveMessage(ctx, session, message, unread)
+	if err == nil && inserted && stored != nil {
+		r.mirrorSellerMessageToAIHistory(ctx, session, *stored)
+	}
+	return stored, inserted, err
 }
 
 // UpdateMessageContent 委托历史消息富媒体分类与内容更新。

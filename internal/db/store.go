@@ -16,8 +16,10 @@ type Store struct {
 	Users    *Users
 	Sessions *Sessions
 	// APIAccessTokens 保存外部 API 访问令牌摘要，不保存明文令牌。
-	APIAccessTokens   *APIAccessTokens
-	Cookies           *Cookies
+	APIAccessTokens *APIAccessTokens
+	Cookies         *Cookies
+	// AccountProxies 保存账号级 IP 代理及账号绑定；代理密码加密落库。
+	AccountProxies    *AccountProxies
 	Items             *Items
 	Cards             *Cards
 	Automation        *AutomationRules
@@ -39,6 +41,10 @@ type Store struct {
 	AIReply          *AIReply
 	// AgentReply 保存账号外部 Agent 回复配置，访问令牌加密落库。
 	AgentReply *AgentReply
+	// GlobalAgentReply 保存用户隔离、默认关闭的个人全局 Agent 配置。
+	GlobalAgentReply *GlobalAgentReply
+	// ItemGroups 保存商品分组及其专属 Agent 配置，命中分组的商品优先使用分组配置，访问令牌加密落库。
+	ItemGroups *ItemGroups
 	// AgentRemoteSessions 保存外部 Agent 平台（Dify）的会话标识映射。
 	AgentRemoteSessions *AgentRemoteSessions
 	// ItemAISettings 保存商品级 AI 启停覆盖与专属资料。
@@ -49,13 +55,17 @@ type Store struct {
 	WSMessages     *WSMessageStore
 	PublishBatches *ItemPublishBatches
 	Tokens         *AccountTokens
-	Renewal        *RenewalStore
-	LoginLogs      *AccountLoginLogs
-	RiskLogs       *RiskControlLogs
+	// TokenRisks 保存消息 Token 风控阻断状态，跨进程重启保持有效，不含凭证内容。
+	TokenRisks *AccountTokenRisks
+	Renewal    *RenewalStore
+	LoginLogs  *AccountLoginLogs
+	RiskLogs   *RiskControlLogs
 	// SecurityAudit 保存敏感配置访问审计记录。
 	SecurityAudit *SecurityAuditLogs
 	Chats         *ChatStore
 	AccountTasks  *AccountTaskStore
+	// BatchMessages 保存批量消息批次与收件人仓储。
+	BatchMessages *BatchMessages
 	Admin         *AdminQueries
 	Analytics     *AnalyticsQueries
 
@@ -95,6 +105,7 @@ func NewStore(db *sql.DB, dialect Dialect) *Store {
 		Sessions:            &Sessions{DB: db, Dialect: dialect},
 		APIAccessTokens:     &APIAccessTokens{DB: db, Dialect: dialect},
 		Cookies:             &Cookies{DB: db, Dialect: dialect, codec: codec},
+		AccountProxies:      &AccountProxies{DB: db, Dialect: dialect, codec: codec},
 		Items:               items,
 		Cards:               &Cards{DB: db, Dialect: dialect, codec: codec},
 		Automation:          &AutomationRules{DB: db, Dialect: dialect, codec: codec},
@@ -111,6 +122,8 @@ func NewStore(db *sql.DB, dialect Dialect) *Store {
 		ProductTemplates:    &ProductTemplates{DB: db, Dialect: dialect},
 		AIReply:             &AIReply{DB: db, Dialect: dialect, codec: codec},
 		AgentReply:          &AgentReply{DB: db, Dialect: dialect, codec: codec},
+		GlobalAgentReply:    &GlobalAgentReply{DB: db, Dialect: dialect, codec: codec},
+		ItemGroups:          &ItemGroups{DB: db, Dialect: dialect, codec: codec},
 		AgentRemoteSessions: &AgentRemoteSessions{DB: db, Dialect: dialect},
 		ItemAISettings:      &ItemAISettings{DB: db, Dialect: dialect},
 		Notifications:       &Notifications{DB: db, Dialect: dialect, codec: codec},
@@ -119,12 +132,14 @@ func NewStore(db *sql.DB, dialect Dialect) *Store {
 		WSMessages:          &WSMessageStore{DB: db},
 		PublishBatches:      &ItemPublishBatches{DB: db},
 		Tokens:              &AccountTokens{DB: db, Dialect: dialect, codec: codec},
+		TokenRisks:          &AccountTokenRisks{DB: db, Dialect: dialect},
 		Renewal:             &RenewalStore{DB: db, Dialect: dialect},
 		LoginLogs:           &AccountLoginLogs{DB: db},
 		RiskLogs:            &RiskControlLogs{DB: db, Dialect: dialect},
 		SecurityAudit:       &SecurityAuditLogs{DB: db},
 		Chats:               &ChatStore{DB: db, Dialect: dialect},
 		AccountTasks:        &AccountTaskStore{DB: db, Dialect: dialect},
+		BatchMessages:       &BatchMessages{DB: db, Dialect: dialect},
 		Admin:               &AdminQueries{DB: db},
 		Analytics:           &AnalyticsQueries{DB: db},
 		credentialLocks:     make(map[string]*credentialLockEntry),

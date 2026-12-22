@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strings"
 )
 
 // ErrAIBargainQuoteAlreadyClaimed 表示同一订单已绑定过 AI 报价，重复事件不得再次执行外部改价。
@@ -32,6 +33,8 @@ type AIReplySettings struct {
 	AIMode                 string `json:"ai_mode"`
 	// OrderContextEnabled 表示是否把买家在当前商品下的本地订单阶段作为事实注入 AI 提示词；默认关闭。
 	OrderContextEnabled bool `json:"order_context_enabled"`
+	// HandoffEnabled 表示是否允许 AI 在判断需要人工时输出内部标记，触发“买家请求人工客服”通知并让会话进入人工介入暂停；默认关闭。
+	HandoffEnabled bool `json:"handoff_enabled"`
 }
 
 // AIBargainQuote 保存一条已经成功发送给买家的、可用于订单改价的 AI 报价。
@@ -93,16 +96,18 @@ func (a *AIReply) Get(ctx context.Context, cookieID string) (*AIReplySettings, e
 	var autoAdjustEnabled int
 	// orderContextEnabled 是“向 AI 提供订单阶段”开关的数据库整数值，非零表示开启。
 	var orderContextEnabled int
+	// handoffEnabled 是“AI 判断需要人工时通知”开关的数据库整数值，非零表示开启。
+	var handoffEnabled int
 	// apiKey、customPrompts 用于本次流程后续判断的apiKey、customPrompts
 	var apiKey, customPrompts sql.NullString
 	// err 用于本次流程后续判断的err
 	err := a.DB.QueryRowContext(ctx,
 		`SELECT cookie_id, ai_enabled, auto_adjust_price_enabled, COALESCE(model_name, ''), COALESCE(api_key, ''), COALESCE(base_url, ''),
 		        max_discount_percent, max_discount_amount, max_bargain_rounds, custom_prompts, COALESCE(ai_mode, 'bargain_only'),
-		        COALESCE(order_context_enabled, 0)
+		        COALESCE(order_context_enabled, 0), COALESCE(ai_handoff_enabled, 0)
 		 FROM ai_reply_settings WHERE cookie_id=?`, cookieID).Scan(
 		&s.CookieID, &enabled, &autoAdjustEnabled, &s.ModelName, &apiKey, &s.BaseURL,
-		&s.MaxDiscountPercent, &s.MaxDiscountAmount, &s.MaxBargainRounds, &customPrompts, &s.AIMode, &orderContextEnabled)
+		&s.MaxDiscountPercent, &s.MaxDiscountAmount, &s.MaxBargainRounds, &customPrompts, &s.AIMode, &orderContextEnabled, &handoffEnabled)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrNotFound
@@ -112,6 +117,7 @@ func (a *AIReply) Get(ctx context.Context, cookieID string) (*AIReplySettings, e
 	s.AIEnabled = enabled != 0
 	s.AutoAdjustPriceEnabled = autoAdjustEnabled != 0
 	s.OrderContextEnabled = orderContextEnabled != 0
+	s.HandoffEnabled = handoffEnabled != 0
 	s.APIKey, err = a.codec.decrypt("ai-api-key", cookieID, apiKey.String)
 	if err != nil {
 		return nil, err
@@ -135,7 +141,7 @@ func (a *AIReply) ListForUser(ctx context.Context, userID int64) ([]AIReplySetti
 	rows, err := a.DB.QueryContext(ctx, `
 		SELECT a.cookie_id, a.ai_enabled, a.auto_adjust_price_enabled, a.max_discount_percent, a.max_discount_amount,
 		       a.max_bargain_rounds, COALESCE(a.custom_prompts, ''), COALESCE(a.ai_mode, 'bargain_only'),
-		       COALESCE(a.order_context_enabled, 0)
+		       COALESCE(a.order_context_enabled, 0), COALESCE(a.ai_handoff_enabled, 0)
 		  FROM ai_reply_settings a JOIN cookies c ON c.id=a.cookie_id WHERE c.user_id=?`, userID)
 	if err != nil {
 		return nil, err
@@ -146,28 +152,29 @@ func (a *AIReply) ListForUser(ctx context.Context, userID int64) ([]AIReplySetti
 	for rows.Next() {
 		// item 用于本次流程后续判断的商品
 		var item AIReplySettings
-		// enabled、autoAdjustEnabled、orderContextEnabled 是 AI 回复、真实改价和订单阶段注入三个开关的数据库整数值。
-		var enabled, autoAdjustEnabled, orderContextEnabled int
+		// enabled、autoAdjustEnabled、orderContextEnabled、handoffEnabled 是 AI 回复、真实改价、订单阶段注入和 AI 转人工通知四个开关的数据库整数值。
+		var enabled, autoAdjustEnabled, orderContextEnabled, handoffEnabled int
 		if // err 用于本次流程后续判断的err
-		err := rows.Scan(&item.CookieID, &enabled, &autoAdjustEnabled, &item.MaxDiscountPercent, &item.MaxDiscountAmount, &item.MaxBargainRounds, &item.CustomPrompts, &item.AIMode, &orderContextEnabled); err != nil {
+		err := rows.Scan(&item.CookieID, &enabled, &autoAdjustEnabled, &item.MaxDiscountPercent, &item.MaxDiscountAmount, &item.MaxBargainRounds, &item.CustomPrompts, &item.AIMode, &orderContextEnabled, &handoffEnabled); err != nil {
 			return nil, err
 		}
 		item.AIEnabled = enabled != 0
 		item.AutoAdjustPriceEnabled = autoAdjustEnabled != 0
 		item.OrderContextEnabled = orderContextEnabled != 0
+		item.HandoffEnabled = handoffEnabled != 0
 		out = append(out, item)
 	}
 	return out, rows.Err()
 }
 
-// UpsertSettings 保存指定账号的 AI 回复开关、砍价约束和订单阶段注入开关。
+// UpsertSettings 保存指定账号的 AI 回复开关、砍价约束、订单阶段注入开关和 AI 转人工通知开关。
 func (a *AIReply) UpsertSettings(ctx context.Context, cookieID string, settings AIReplySettings) error {
 	// err 用于本次流程后续判断的err
 	_, err := a.DB.ExecContext(ctx,
 		`INSERT INTO ai_reply_settings
 		 (cookie_id, ai_enabled, auto_adjust_price_enabled, max_discount_percent, max_discount_amount,
-		  max_bargain_rounds, custom_prompts, ai_mode, order_context_enabled, updated_at)
-		 VALUES (?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)`+dialectUpsert(a.Dialect, []string{"cookie_id"}, map[string]string{
+		  max_bargain_rounds, custom_prompts, ai_mode, order_context_enabled, ai_handoff_enabled, updated_at)
+		 VALUES (?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)`+dialectUpsert(a.Dialect, []string{"cookie_id"}, map[string]string{
 			"ai_enabled":                "EXCLUDED.ai_enabled",
 			"auto_adjust_price_enabled": "EXCLUDED.auto_adjust_price_enabled",
 			"max_discount_percent":      "EXCLUDED.max_discount_percent",
@@ -176,10 +183,11 @@ func (a *AIReply) UpsertSettings(ctx context.Context, cookieID string, settings 
 			"custom_prompts":            "EXCLUDED.custom_prompts",
 			"ai_mode":                   "EXCLUDED.ai_mode",
 			"order_context_enabled":     "EXCLUDED.order_context_enabled",
+			"ai_handoff_enabled":        "EXCLUDED.ai_handoff_enabled",
 			"updated_at":                "CURRENT_TIMESTAMP",
 		}), cookieID, boolToInt(settings.AIEnabled), boolToInt(settings.AutoAdjustPriceEnabled), settings.MaxDiscountPercent,
 		settings.MaxDiscountAmount, settings.MaxBargainRounds, nullableAIString(settings.CustomPrompts), settings.AIMode,
-		boolToInt(settings.OrderContextEnabled))
+		boolToInt(settings.OrderContextEnabled), boolToInt(settings.HandoffEnabled))
 	return err
 }
 
@@ -362,4 +370,54 @@ func (a *AIReply) AddConversationExchange(ctx context.Context, cookieID, chatID,
 		}
 	}
 	return tx.Commit()
+}
+
+// RecordSellerMessage 把卖家手动或跨端发出的文本消息镜像写入 AI 对话历史（本地补丁，2026-11-28 线上验证）。
+// role 记为 assistant，使 ConversationHistory 能把卖家已发内容（如手动发的链接）带给模型；
+// 按 (cookie_id, chat_id, message_key) 去重，同一平台消息重复回显只记一次。
+// 若会话最新一行已是同内容的无键 assistant 记录，视为 AI 自身回复的平台回显并折叠跳过，避免重复记账；
+// 卖家在买家新消息之后重复发送相同文字时，最新一行是 user 记录，不会被误折叠。
+// messageKey 或 content 为空时直接返回 nil；调用方应把失败仅记日志，不得阻断聊天消息落库。
+func (a *AIReply) RecordSellerMessage(ctx context.Context, cookieID, chatID, userID, itemID, messageKey, content string) error {
+	// normalizedKey、normalizedContent 是去除首尾空白后的幂等键与正文，空值不写入历史。
+	normalizedKey, normalizedContent := strings.TrimSpace(messageKey), strings.TrimSpace(content)
+	if normalizedKey == "" || normalizedContent == "" {
+		return nil
+	}
+	// existingCount 保存同键历史行数，重复回显时直接跳过。
+	var existingCount int
+	// countErr 是同键查重错误。
+	if countErr := a.DB.QueryRowContext(ctx, `
+		SELECT COUNT(*) FROM ai_conversations
+		 WHERE cookie_id=? AND chat_id=? AND message_key=?`, cookieID, chatID, normalizedKey).Scan(&existingCount); countErr != nil {
+		return countErr
+	}
+	if existingCount > 0 {
+		return nil
+	}
+	// latestRole、latestContent、latestKey 保存会话最新一行历史的角色、正文与消息键，用于回显折叠判断。
+	var latestRole, latestContent string
+	// latestKey 在买家与 AI 自身行上为 NULL，用可空字符串承接。
+	var latestKey sql.NullString
+	// latestErr 是最新行查询错误；无历史行属于正常情况，继续插入。
+	latestErr := a.DB.QueryRowContext(ctx, `
+		SELECT role, content, message_key FROM ai_conversations
+		 WHERE cookie_id=? AND chat_id=? AND item_id=?
+		 ORDER BY id DESC LIMIT 1`, cookieID, chatID, itemID).Scan(&latestRole, &latestContent, &latestKey)
+	if latestErr != nil && !errors.Is(latestErr, sql.ErrNoRows) {
+		return latestErr
+	}
+	if latestErr == nil && latestRole == "assistant" && !latestKey.Valid && strings.TrimSpace(latestContent) == normalizedContent {
+		return nil
+	}
+	// insertErr 是镜像写入错误；唯一索引冲突（并发重复回显）按已记录处理，不向上报错。
+	if _, insertErr := a.DB.ExecContext(ctx, `
+		INSERT INTO ai_conversations (cookie_id,chat_id,user_id,item_id,role,content,intent,bargain_count,message_key)
+		VALUES (?,?,?,?,?,?,?,?,?)`, cookieID, chatID, userID, itemID, "assistant", normalizedContent, "seller", 0, normalizedKey); insertErr != nil {
+		if isUniqueViolation(insertErr) {
+			return nil
+		}
+		return insertErr
+	}
+	return nil
 }

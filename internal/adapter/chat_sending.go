@@ -49,7 +49,7 @@ func NewChatSendingApplication(domainService *domainchat.Service, store *db.Stor
 	if libraryImages, libraryErr := NewLibraryImageSource(store); libraryErr == nil {
 		service = chatapp.WithLibraryImages(service, libraryImages.ReadLibraryImage)
 	}
-	return chatapp.WithPlatformReadReporter(chatapp.WithChatItemCatalog(service, NewChatItemCatalog(store, clientProvider, manager)), readReporter)
+	return chatapp.WithHandoff(chatapp.WithPlatformReadReporter(chatapp.WithChatItemCatalog(service, NewChatItemCatalog(store, clientProvider, manager)), readReporter), newChatHandoffProvider(manager))
 }
 
 // chatReadReporter 将账号运行时的可选已读上报能力适配为聊天应用端口。
@@ -278,6 +278,8 @@ func NewChatItemCatalog(store *db.Store, clientProvider func() mtop.Client, mana
 
 // ListChatItems 在适配器内使用凭证调用 MTOP，并只返回非敏感商品字段。
 func (catalog chatItemCatalog) ListChatItems(ctx context.Context, accountID, chatID, role, query string, page int) (chatapp.ChatItemPage, error) {
+	// 声明出站账号作用域，使该请求按账号绑定的代理出站。
+	ctx = mtop.WithAccountScope(ctx, accountID)
 	if catalog.credentials.store == nil || catalog.credentials.store.Cookies == nil {
 		return chatapp.ChatItemPage{}, chatapp.ErrUnavailable
 	}
@@ -450,6 +452,8 @@ func NewChatImageUploader(store *db.Store, clientProvider func() mtop.Client, ma
 
 // UploadChatImage 在适配器内部读取和刷新凭证，只向应用层返回图片地址。
 func (u chatImageUploader) UploadChatImage(ctx context.Context, accountID, filename, contentType string, data []byte) (chatapp.ImageUpload, error) {
+	// 声明出站账号作用域，使该请求按账号绑定的代理出站。
+	ctx = mtop.WithAccountScope(ctx, accountID)
 	if u.clientProvider == nil || u.credentials.store == nil || u.credentials.store.Cookies == nil {
 		return chatapp.ImageUpload{}, chatapp.ErrUnavailable
 	}

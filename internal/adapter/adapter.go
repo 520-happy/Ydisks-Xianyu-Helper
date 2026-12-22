@@ -23,6 +23,7 @@ import (
 	"xianyu-go/internal/notify"
 	"xianyu-go/internal/renewal"
 	"xianyu-go/internal/xianyu/cookierefresh"
+	"xianyu-go/internal/xianyu/egress"
 	"xianyu-go/internal/xianyu/mtop"
 	xrenew "xianyu-go/internal/xianyu/renew"
 )
@@ -175,6 +176,8 @@ type RuntimeBundle struct {
 	ChatApplication *chatapp.Service
 	// OrderDetails 是自动发货和管理端订单刷新共用的限流与去重协调器。
 	OrderDetails *OrderDetailCoordinator
+	// OrderRefunds 分发订单退款/取消通知；必须由组合根登记为生命周期组件（Start 注入根 Context，关闭时 Join）。
+	OrderRefunds *OrderRefundDispatcher
 }
 
 // RuntimeBundleOptions 是运行时装配的可选配置；可变参数只读取第一项，兼容既有四参数调用方。
@@ -183,6 +186,8 @@ type RuntimeBundleOptions struct {
 	PublicBaseURL string
 	// SoldItemRelist 是付款事件后的自动上架回调，由组合根注入；nil 表示不启用。
 	SoldItemRelist func(ctx context.Context, accountID, itemID, orderID string)
+	// Egress 是进程级账号代理路由表；非空时账号运行时的 WebSocket 与续期按绑定的代理出站。
+	Egress *egress.Registry
 }
 
 // NewRuntimeBundle 在进程启动前一次性完成运行时闭环装配，禁止通过运行期 setter 补齐必需依赖。
@@ -212,9 +217,15 @@ func NewRuntimeBundle(store *db.Store, bm *browser.Manager, logger *slog.Logger,
 	// replyDelivery 保存消息页面完整发送端口；它在账号启动前由下方聊天应用服务完成赋值。
 	var replyDelivery engine.ReplyDelivery
 	// manager 是自动化中心的在线发送器来源，同时在启动期把 Adapter 固定为账号事件处理器。
-	manager := accountmanager.NewManagerWithReplyDelivery(store, runtimeAdapter, logger, func() engine.ReplyDelivery {
+	// egressResolver 是账号级代理解析器；未提供注册表时保持为空接口值，避免 typed-nil 被误判为已装配。
+	var egressResolver engine.EgressResolver
+	if bundleOptions.Egress != nil {
+		egressResolver = bundleOptions.Egress
+	}
+	// manager 保存 accountmanager.NewManagerWithEgress 的返回值。
+	manager := accountmanager.NewManagerWithEgress(store, runtimeAdapter, logger, func() engine.ReplyDelivery {
 		return replyDelivery
-	})
+	}, egressResolver)
 	// chatApplication 是人工消息页面和自动回复共用的聊天应用服务。
 	chatApplication := NewChatSendingApplication(chatService, store, manager, func() mtop.Client { return mtop.NewClient() })
 	replyDelivery = NewChatReplyDelivery(chatApplication)
@@ -233,6 +244,9 @@ func NewRuntimeBundle(store *db.Store, bm *browser.Manager, logger *slog.Logger,
 	runtimeAdapter.chat = chatService
 	runtimeAdapter.automation = autoCenter
 	runtimeAdapter.notifier = notifier
+	// orderRefunds 随运行时一并构造，由组合根登记为生命周期组件（Start 注入根 Context，关闭时 Join）。
+	orderRefunds := NewOrderRefundDispatcher(store, notifier, logger)
+	store.Orders.SetStatusObserver(orderRefunds.Observe)
 	return &RuntimeBundle{
 		Adapter:         runtimeAdapter,
 		Manager:         manager,
@@ -241,6 +255,7 @@ func NewRuntimeBundle(store *db.Store, bm *browser.Manager, logger *slog.Logger,
 		Chat:            chatService,
 		ChatApplication: chatApplication,
 		OrderDetails:    orderDetails,
+		OrderRefunds:    orderRefunds,
 	}, nil
 }
 

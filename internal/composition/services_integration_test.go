@@ -8,8 +8,11 @@ import (
 	"net/http/httptest"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
+	"xianyu-go/internal/application/accountproxy"
+	"xianyu-go/internal/xianyu/egress"
 
 	"xianyu-go/internal/adapter"
 	"xianyu-go/internal/application/lifecycle"
@@ -31,6 +34,12 @@ type builtServices struct {
 // buildTestServices 以临时 SQLite 与禁用浏览器的运行时包装完整装配 Services，不启动任何后台 worker、不访问外部网络。
 // provideChat 为 true 时沿用运行时预先装配的聊天应用，为 false 时走组合根现场创建聊天应用的兼容分支。
 func buildTestServices(t *testing.T, provideChat bool) builtServices {
+	t.Helper()
+	return buildTestServicesWithEgress(t, provideChat, nil)
+}
+
+// buildTestServicesWithEgress 与 buildTestServices 相同，但可注入账号出站路由表以装配账号代理用例；registry 为 nil 时不装配代理。
+func buildTestServicesWithEgress(t *testing.T, provideChat bool, registry *egress.Registry) builtServices {
 	t.Helper()
 	// ctx 是装配期间使用的测试 Context。
 	ctx := context.Background()
@@ -97,6 +106,7 @@ func buildTestServices(t *testing.T, provideChat bool) builtServices {
 		MTopClient: platform.MTOPClient, LongLoginClient: platform.LongLoginClient, QRLogin: platform.QRLoginService(),
 		UpdateRunningCookie: func(context.Context, string, string) {}, LifecycleContext: coordinator.Context,
 	}
+	dependencies.Egress = registry
 	if provideChat {
 		dependencies.ChatApplication = bundle.ChatApplication
 	}
@@ -108,7 +118,7 @@ func buildTestServices(t *testing.T, provideChat bool) builtServices {
 	return builtServices{services: services, dependencies: dependencies, store: store}
 }
 
-// TestNewAssemblesServicesAndExposesTransportPorts 验证完整装配后每个 transport 端口都已就绪，生命周期组件登记三项且顺序稳定。
+// TestNewAssemblesServicesAndExposesTransportPorts 验证完整装配后每个 transport 端口都已就绪，生命周期组件登记四项且顺序稳定。
 func TestNewAssemblesServicesAndExposesTransportPorts(t *testing.T) {
 	// withChat 沿用运行时预装配的聊天应用。
 	withChat := buildTestServices(t, true)
@@ -116,7 +126,7 @@ func TestNewAssemblesServicesAndExposesTransportPorts(t *testing.T) {
 	ports := withChat.services.TransportPorts()
 	if ports.Orders == nil || ports.OrderRefreshJobs == nil || ports.ItemSinglePublish == nil || ports.ItemBatchPreview == nil ||
 		ports.ItemBatchManagement == nil || ports.ItemSync == nil || ports.ItemCatalog == nil || ports.AccountLogin == nil ||
-		ports.Authentication == nil || ports.AccountSettings == nil || ports.Chat == nil || ports.Cards == nil || ports.Settings == nil || ports.Admin == nil {
+		ports.Authentication == nil || ports.AccountSettings == nil || ports.Chat == nil || ports.BatchMessage == nil || ports.Cards == nil || ports.Settings == nil || ports.Admin == nil {
 		t.Fatalf("端口未全部装配: %+v", ports)
 	}
 	// components 是登记的生命周期组件。
@@ -127,7 +137,7 @@ func TestNewAssemblesServicesAndExposesTransportPorts(t *testing.T) {
 	for _, component := range components {
 		names = append(names, component.Name)
 	}
-	if strings.Join(names, ",") != "order-refresh-recovery,publish-batch-workers,order-reconciliation-recovery" {
+	if strings.Join(names, ",") != "order-refresh-recovery,publish-batch-workers,order-reconciliation-recovery,batch-message-workers" {
 		t.Fatalf("names=%v", names)
 	}
 	// withoutChat 覆盖组合根现场创建聊天应用的兼容分支。
@@ -269,5 +279,112 @@ func TestDownloadImageURLWithLocalServer(t *testing.T) {
 	// err 保存下方被测调用返回的错误，用于断言该路径按预期成功或失败。
 	if _, _, err := downloadImageURL(ctx, server.URL+"/ok"); err == nil {
 		t.Fatal("公网限制下应拒绝本机地址")
+	}
+}
+
+// TestQRLoginProxyBindingEndToEnd 用真实仓储验证代理标签页发起的扫码：成功持久化后账号已绑定对应代理且会话选择被释放；直连标签页给已绑代理账号重新扫码保持原绑定。
+func TestQRLoginProxyBindingEndToEnd(t *testing.T) {
+	// registry 是被装配进代理用例的出站路由表。
+	registry := egress.NewRegistry()
+	t.Cleanup(registry.Close)
+	// built 是完整装配的测试服务集合。
+	built := buildTestServicesWithEgress(t, true, registry)
+	if built.services.AccountProxies() == nil {
+		t.Fatal("注入出站路由表后应装配账号代理用例")
+	}
+	// ctx 是本用例使用的请求上下文。
+	ctx := context.Background()
+	// userID 是直接插入的本地用户主键。
+	var userID int64
+	// err 保存本语句调用的失败原因；测试按预期成功或失败对它断言。
+	if err := built.store.DB.QueryRowContext(ctx, `INSERT INTO users (username,email,password_hash) VALUES (?,?,?) RETURNING id`, "qr-user", "qr@example.com", "hash").Scan(&userID); err != nil {
+		t.Fatal(err)
+	}
+	// proxy 是代理标签页对应的代理。
+	proxy, _, err := built.services.AccountProxies().Create(ctx, accountproxy.Input{UserID: userID, Name: "p", Scheme: "http", Host: "127.0.0.1", Port: 3128}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// login 是账号登录组合服务；result 是平台扫码结果（假凭证，不访问平台）。
+	login := built.services.accountLogin
+	// result 是被测调用的返回结果。
+	result := map[string]any{"cookies": "unb=qr-acc; _m_h5_tk=a_1;", "unb": "qr-acc"}
+	login.RegisterQRSession("s1", userID, time.Now())
+	// registered 表示代理选择是否登记成功。
+	if registered := login.RegisterQRSessionProxy("s1", proxy.ID); !registered {
+		t.Fatal("登记代理选择应成功")
+	}
+	if login.RegisterQRSessionProxy("s1", -1) {
+		t.Fatal("负数代理标识不应登记")
+	}
+	// err 保存本语句调用的失败原因；测试按预期成功或失败对它断言。
+	if _, err := login.PersistQRLoginSuccess(ctx, userID, "s1", result, ""); err != nil {
+		t.Fatalf("代理标签页扫码持久化失败: %v", err)
+	}
+	// bound 表示账号是否绑定了代理。 err 保存本语句调用的失败原因；测试按预期成功或失败对它断言。
+	if bound, err := built.services.AccountProxies().ProxyIDForAccount(ctx, userID, "qr-acc"); err != nil || bound == nil || *bound != proxy.ID {
+		t.Fatalf("新账号应绑定到所选代理: %v %v", bound, err)
+	}
+	// found 表示代理选择是否仍保留在登记表中。
+	if _, found := login.qrSessionProxy("s1"); found {
+		t.Fatal("持久化成功后应释放会话的代理选择")
+	}
+	// 直连标签页（proxyID=0）给已绑代理账号重新扫码：保持原绑定。
+	login.RegisterQRSession("s2", userID, time.Now())
+	login.RegisterQRSessionProxy("s2", 0)
+	// err 保存本语句调用的失败原因；测试按预期成功或失败对它断言。
+	if _, err := login.PersistQRLoginSuccess(ctx, userID, "s2", result, ""); err != nil {
+		t.Fatalf("直连标签页重新扫码失败: %v", err)
+	}
+	// bound 表示账号是否绑定了代理。
+	if bound, _ := built.services.AccountProxies().ProxyIDForAccount(ctx, userID, "qr-acc"); bound == nil || *bound != proxy.ID {
+		t.Fatalf("直连标签页重新扫码不应解绑代理: %v", bound)
+	}
+}
+
+// TestRegisterQRSessionProxyNilService 验证未初始化的登录服务拒绝登记代理选择。
+func TestRegisterQRSessionProxyNilService(t *testing.T) {
+	// service 是未初始化的登录服务。
+	var service *accountLoginService
+	if service.RegisterQRSessionProxy("s", 1) {
+		t.Fatal("未初始化服务不应登记成功")
+	}
+}
+
+// TestDownloadImageURLFollowsOutboundPolicy 固定批量铺货远程图片的出站边界：
+// 出站公网开关关闭（默认）时允许访问本机或局域网图床，开启后拒绝，且请求不会到达目标服务；
+// 开关再次关闭后恢复可用，证明开关切换对后续下载立即生效。
+func TestDownloadImageURLFollowsOutboundPolicy(t *testing.T) {
+	// pngHeader 是足以被识别为 PNG 的最小图片字节。
+	pngHeader := []byte("\x89PNG\r\n\x1a\n\x00")
+	// hits 统计到达本机测试服务的请求数，用于证明被拒绝时请求没有发出。
+	var hits atomic.Int64
+	// server 是监听本机回环地址的图片服务，代表局域网图床或内网服务。
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		hits.Add(1)
+		w.Header().Set("Content-Type", "image/png")
+		_, _ = w.Write(pngHeader)
+	}))
+	t.Cleanup(server.Close)
+	// previous 保存测试前的全局出站策略，结束后恢复。
+	previous := netguard.DefaultPublicOnly()
+	t.Cleanup(func() { netguard.SetDefaultPublicOnly(previous) })
+	// ctx 是下载共用的上下文。
+	ctx := context.Background()
+
+	netguard.SetDefaultPublicOnly(false)
+	// err 保存本次下载错误，用于断言开关状态下的放行或拒绝。
+	if _, _, err := downloadImageURL(ctx, server.URL); err != nil || hits.Load() != 1 {
+		t.Fatalf("开关关闭时应允许访问局域网图床: err=%v hits=%d", err, hits.Load())
+	}
+	netguard.SetDefaultPublicOnly(true)
+	// err 保存本次下载错误，用于断言开关状态下的放行或拒绝。
+	if _, _, err := downloadImageURL(ctx, server.URL); err == nil || hits.Load() != 1 {
+		t.Fatalf("开关开启时应拒绝本机地址且不发出请求: err=%v hits=%d", err, hits.Load())
+	}
+	netguard.SetDefaultPublicOnly(false)
+	// err 保存本次下载错误，用于断言开关状态下的放行或拒绝。
+	if _, _, err := downloadImageURL(ctx, server.URL); err != nil || hits.Load() != 2 {
+		t.Fatalf("开关再次关闭后应恢复访问: err=%v hits=%d", err, hits.Load())
 	}
 }

@@ -52,6 +52,10 @@ const AccountList = lazy(/* AccountList 页面按路由激活时加载。 */ () 
 const AccountEditModal = lazy(/* 账号编辑弹窗随账号页面按需加载。 */ () => import('../features/accounts/components/AccountEditModal').then(/* module 提供账号编辑弹窗的具名导出。 */ module => ({ default: module.AccountEditModal })));
 // OrderList 是按需加载的订单页面，避免首屏载入订单导入与刷新代码。
 const OrderList = lazy(/* OrderList 页面按路由激活时加载。 */ () => import('../features/orders/pages/OrderList'));
+// OwnershipReviewSection 在订单详情首次打开时按需加载，保持订单页主分片在预算内。
+const OwnershipReviewSection = lazy(/* 归属复核区块随订单详情按需加载。 */ () => import('../features/orders/components/OwnershipReviewSection').then(/* module 提供归属复核区块的具名导出。 */ module => ({ default: module.OwnershipReviewSection })));
+// ReviewGiftSection 在打开已完成订单详情时按需加载，保持订单页主分片在预算内。
+const ReviewGiftSection = lazy(/* 补发评价赠品区块随订单详情按需加载。 */ () => import('../features/orders/components/ReviewGiftSection').then(/* module 提供补发评价赠品区块的具名导出。 */ module => ({ default: module.ReviewGiftSection })));
 // SalesStats 是按需加载的销售统计页面，避免首屏载入图表代码。
 const SalesStats = lazy(/* SalesStats 页面按路由激活时加载。 */ () => import('../features/sales/pages/SalesStats'));
 // CardList 是按需加载的卡密页面，避免首屏载入卡密批量处理代码。
@@ -64,6 +68,13 @@ const PublishSpecsEditor = lazy(/* 规格编辑器随商品页面路由加载。
 const PublishImagesEditor = lazy(/* 图片编辑器随商品页面路由加载。 */ () => import('../features/items/components/PublishImagesEditor').then(/* module 提供图片编辑器的具名导出。 */ module => ({ default: module.PublishImagesEditor })));
 // ItemAISettingsModal 在商品页面中按需加载，保持商品主分片在预算内。
 const ItemAISettingsModal = lazy(/* 商品 AI 弹窗随商品页面路由加载。 */ () => import('../features/items/components/ItemAISettingsModal').then(/* module 提供商品 AI 弹窗的具名导出。 */ module => ({ default: module.ItemAISettingsModal })));
+// ItemExportButton 在商品页面中按需加载，保持商品主分片在预算内。
+const ItemExportButton = lazy(/* 商品导出按钮随商品页面路由加载。 */ () => import('../features/items/components/ItemExportButton').then(/* module 提供商品导出按钮的具名导出。 */ module => ({ default: module.ItemExportButton })));
+// ItemTable 是商品页列表视图表格，切到列表视图时才渲染。
+const ItemTable = lazy(/* 商品列表表格随商品页面路由加载。 */ () => import('../features/items/components/ItemTable'));
+// ItemGroupToolbar、AddToGroupDialog 是商品分组管理界面，保持商品主分片在预算内。
+const ItemGroupToolbar = lazy(/* 分组标签栏随商品页面路由加载。 */ () => import('../features/items/components/ItemGroupToolbar'));
+const AddToGroupDialog = lazy(/* 添加商品弹窗在打开时加载。 */ () => import('../features/items/components/AddToGroupDialog'));
 // ItemStockModal 在商品页面中按需加载，保持商品主分片在预算内。
 const ItemStockModal = lazy(/* 商品库存弹窗随商品页面路由加载。 */ () => import('../features/items/components/ItemStockModal').then(/* module 提供商品库存弹窗的具名导出。 */ module => ({ default: module.ItemStockModal })));
 // LibraryImagePicker 供商品页单品发布按需使用，图片库代码仅在打开选择器时加载。
@@ -83,12 +94,16 @@ const PublishCategoryField = lazy(/* 类目字段随资源库模板编辑器按�
 const ResourceLibrary = lazy(/* ResourceLibrary 页面按路由激活时加载。 */ () => import('../features/library/pages/ResourceLibrary'));
 // Settings 是按需加载的系统设置页面，仅在管理员访问时加载。
 const Settings = lazy(/* Settings 页面按路由激活时加载。 */ () => import('../features/settings/pages/Settings'));
+/** AgentReplyPanel 经应用壳注入设置页，复用规则模块的个人配置表单，避免 feature 相互导入。 */
+const AgentReplyPanel = lazy(/* 个人配置仅在相应页面使用时加载。 */ () => import('../features/rules/components/AgentReplyPanel'));
 // APIAccessTokensPage 是独立路由页面，令牌管理代码仅在用户进入 API 管理时下载。
 const APIAccessTokensPage = lazy(/* 外部 API 管理页面按路由激活时加载。 */ () => import('../features/settings/pages/APIAccessTokensPage'));
 // Rules 是按需加载的自动化规则页面，避免首屏载入规则编辑器代码。
 const Rules = lazy(/* Rules 页面按路由激活时加载。 */ () => import('../features/rules/pages/Rules'));
 // AutomationAuditPanel 是规则日志面板，仅在规则页打开“规则日志”页签时才下载，避免撑大规则页分片。
 const AutomationAuditPanel = lazy(/* 规则日志面板随规则页签按需加载。 */ () => import('../features/rules/components/AutomationAuditPanel'));
+// ItemGroupPanel 是商品分组 Agent 配置区块，仅在规则页打开“Agent 回复”页签时下载。
+const ItemGroupPanel = lazy(/* 分组 Agent 配置随规则页签按需加载。 */ () => import('../features/rules/components/ItemGroupPanel'));
 // DeliveryTemplates 是按需加载的发货模板管理页面。
 const DeliveryTemplates = lazy(/* DeliveryTemplates 页面按路由激活时加载。 */ () => import('../features/delivery-templates/pages/DeliveryTemplates'));
 // Notifications 是按需加载的通知页面，避免首屏载入通知配置代码。
@@ -97,6 +112,8 @@ const Notifications = lazy(/* Notifications 页面按路由激活时加载。 */
 const FeishuBindingPanel = lazy(/* FeishuBindingPanel 在用户选择扫码授权连接方式时加载。 */ () => import('../features/notifications/components/FeishuBindingPanel').then(/* module 提供扫码绑定面板的具名导出。 */ module => ({ default: module.FeishuBindingPanel })));
 // Chat 是按需加载的聊天页面，避免未访问时载入聊天历史和 WebSocket 视图。
 const Chat = lazy(/* Chat 页面按路由激活时加载。 */ () => import('../features/chat/pages/Chat'));
+// BatchMessage 是按需加载的批量发消息页面，避免未访问时载入收件人选择与发送进度视图。
+const BatchMessage = lazy(/* 批量发消息页面按路由激活时加载。 */ () => import('../features/batch-message/pages/BatchMessage').then(/* module 提供批量发消息页面的具名导出。 */ module => ({ default: module.BatchMessage })));
 // RuntimeLogs 是按需加载的运行日志页面，仅在管理员访问时加载，避免普通用户下载诊断代码。
 const RuntimeLogs = lazy(/* RuntimeLogs 页面按路由激活时加载。 */ () => import('../features/logs/pages/RuntimeLogs'));
 
@@ -123,6 +140,8 @@ export interface AppContentProps {
   onDeliveryTargetHandled: () => void;
   // onNavigateToItems 在模板批次启动后跳转到商品页查看批量铺货进度。
   onNavigateToItems?: () => void;
+  // onNavigateToLibrary 在商品页保存模板后经应用路由进入资源库。
+  onNavigateToLibrary?: () => void;
   // onOpenChat 负责在账号页点击“进入聊天”时记录目标账号并切换到聊天页。
   onOpenChat: (accountID: string) => void;
 }
@@ -136,6 +155,7 @@ export const AppContent: React.FC<AppContentProps> = ({
   onConfigureDelivery,
   onDeliveryTargetHandled,
   onNavigateToItems,
+  onNavigateToLibrary,
   onOpenChat,
 }) => {
   // handleConfigureDelivery 将商品页面对象转换成路由壳使用的最小联动载荷。
@@ -153,14 +173,16 @@ export const AppContent: React.FC<AppContentProps> = ({
       case 'dashboard': return <Dashboard />;
       case 'accounts': return <AccountList accountEditModal={AccountEditModal} onOpenChat={onOpenChat} />;
       case 'chat': return <Chat libraryImageChooser={LibraryImageChooser} initialChatLink={chatDeepLink} />;
-      case 'orders': return <OrderList />;
+      case 'batch-message': return <BatchMessage />;
+      case 'orders': return <OrderList ownershipReviewSection={OwnershipReviewSection} reviewGiftSection={ReviewGiftSection} />;
       case 'sales': return <SalesStats />;
       case 'cards': return <CardList libraryImageChooser={LibraryImageChooser} />;
-      case 'items': return <ItemList onConfigureDelivery={handleConfigureDelivery} publishSpecsEditor={PublishSpecsEditor} publishImagesEditor={PublishImagesEditor} itemAISettingsModal={ItemAISettingsModal} itemStockModal={ItemStockModal} libraryImagePicker={LibraryImagePicker} />;
+      case 'items': return <ItemList onConfigureDelivery={handleConfigureDelivery} onOpenLibrary={onNavigateToLibrary} itemTable={ItemTable} itemGroupToolbar={ItemGroupToolbar} addToGroupDialog={AddToGroupDialog} publishSpecsEditor={PublishSpecsEditor} publishImagesEditor={PublishImagesEditor} itemAISettingsModal={ItemAISettingsModal} itemStockModal={ItemStockModal} libraryImagePicker={LibraryImagePicker} itemExportButton={ItemExportButton} />;
       case 'rules': return <Rules
         initialDeliveryTarget={deliveryRuleTarget}
         onDeliveryTargetHandled={onDeliveryTargetHandled}
         auditPanel={AutomationAuditPanel}
+        itemGroupPanel={ItemGroupPanel}
         libraryImageChooser={LibraryImageChooser}
         cardCreateDialog={CardCreateDialog}
       />;
@@ -168,7 +190,7 @@ export const AppContent: React.FC<AppContentProps> = ({
       case 'library': return <ResourceLibrary onBatchStarted={onNavigateToItems} locationField={PublishLocationField} categoryField={PublishCategoryField} cardCreateDialog={CardCreateDialog} libraryImageChooser={LibraryImageChooser} />;
       case 'notifications': return <Notifications isAdmin={isAdmin} feishuBindingPanel={FeishuBindingPanel} />;
       case 'logs': return isAdmin ? <RuntimeLogs /> : <Dashboard />;
-      case 'settings': return isAdmin ? <Settings /> : <Dashboard />;
+      case 'settings': return isAdmin ? <Settings globalAgentPanel={<AgentReplyPanel accountID="" personal />} /> : <Dashboard />;
       case 'api-access': return <APIAccessTokensPage />;
       default: return <Dashboard />;
     }
@@ -257,6 +279,7 @@ const AuthenticatedShell: React.FC<AuthenticatedShellProps> = ({
           onConfigureDelivery={onConfigureDelivery}
           onDeliveryTargetHandled={onDeliveryTargetHandled}
           onNavigateToItems={/* 批次启动后进入商品页查看进度。 */ () => onNavigate('items')}
+          onNavigateToLibrary={/* 模板保存后进入资源库查看。 */ () => onNavigate('library')}
           onOpenChat={handleOpenChatAccount}
         />
       </div>

@@ -448,21 +448,25 @@ func deleteCookieTx(ctx context.Context, tx *sql.Tx, cookieID string) error {
 	_, err := tx.ExecContext(ctx, `DELETE FROM keywords WHERE cookie_id=?`, cookieID); err != nil {
 		return err
 	}
+	// err 保存删除账号批量消息批次与收件人的错误。
+	if err := deleteBatchMessagesTx(ctx, tx, cookieID); err != nil {
+		return err
+	}
 	// table 表示当前遍历过程中的table
 	for _, table := range []string{
-		"item_replay",
-		"item_greeting_records",
-		"item_greeting_rule_items",
-		"item_greeting_rules",
-		"scheduled_cookies_refresh_log",
-		"scheduled_login_renew_log",
-		"scheduled_api_cookie_renew_log",
-		"account_login_logs",
+		"item_replay", "item_greeting_records", "item_greeting_rule_items", "item_greeting_rules",
+		"scheduled_cookies_refresh_log", "scheduled_login_renew_log", "scheduled_api_cookie_renew_log",
+		"account_login_logs", "account_token_risk",
 	} {
 		if // err 用于本次流程后续判断的err
 		_, err := tx.ExecContext(ctx, `DELETE FROM `+table+` WHERE cookie_id=?`, cookieID); err != nil {
 			return err
 		}
+	}
+	// 改挂确认引用的目标或旧归属账号被删除后确认失去意义；显式删除，不依赖多层外键级联。
+	// err 保存删除改挂确认的错误。
+	if _, err := tx.ExecContext(ctx, `DELETE FROM order_ownership_approvals WHERE target_cookie_id=? OR expected_cookie_id=?`, cookieID, cookieID); err != nil {
+		return err
 	}
 	// 账号删除后订单随之级联删除，待补偿记录再也无法完成；保留记录作为“外部动作可能已成功”的证据，只停止重试。
 	// err 保存终止补偿记录的错误。
